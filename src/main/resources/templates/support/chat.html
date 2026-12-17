@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chat với bộ phận hỗ trợ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: userSide('support')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-chat-dots"></i> Chat với bộ phận hỗ trợ</h2>
+                    <form th:action="@{/support/chat/start}" method="post" th:if="${staff != null}">
+                        <button type="submit" class="vm-btn vm-btn-sm">
+                            <i class="bi bi-plus-circle"></i> Bắt đầu trò chuyện
+                        </button>
+                    </form>
+                </div>
+
+                <div th:if="${staff != null}" class="vm-card" style="padding:16px;margin-bottom:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+                    <div style="width:44px;height:44px;border-radius:50%;background:#eef2ff;color:#4f46e5;
+                                display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                        <i class="bi bi-headset" style="font-size:20px"></i>
+                    </div>
+                    <div style="flex:1;min-width:0">
+                        <div style="font-weight:700" th:text="${staff.fullName}">Nhân viên hỗ trợ</div>
+                        <div style="font-size:13px;color:#777">Thường trực 8:00 – 21:00 hằng ngày</div>
+                    </div>
+                    <span class="vm-badge vm-badge-success" style="flex-shrink:0">
+                        <i class="bi bi-circle-fill" style="font-size:7px"></i> Sẵn sàng
+                    </span>
+                </div>
+
+                <div class="vm-card" style="padding:0">
+                    <div th:if="${#lists.isEmpty(conversations)}" class="vm-empty" style="padding:40px 20px;text-align:center">
+                        <i class="bi bi-chat-square-dots" style="font-size:38px;display:block;margin-bottom:10px;opacity:.35"></i>
+                        Bạn chưa có cuộc trò chuyện nào với bộ phận hỗ trợ.<br>
+                        Bấm <strong>"Bắt đầu trò chuyện"</strong> để được hỗ trợ trực tiếp.
+                    </div>
+
+                    <a th:each="c : ${conversations}"
+                       th:href="@{/support/chat/{id}(id=${c.id})}"
+                       style="display:flex;gap:14px;padding:16px 20px;border-bottom:1px solid #f1f5f9;
+                              text-decoration:none;color:inherit;align-items:center">
+                        <div style="width:42px;height:42px;border-radius:50%;background:#f0fdf4;color:#16a34a;
+                                    display:flex;align-items:center;justify-content:center;flex-shrink:0">
+                            <i class="bi bi-headset" style="font-size:18px"></i>
+                        </div>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-weight:700"
+                                 th:text="${c.otherUser(meId).fullName}">Bộ phận hỗ trợ</div>
+                            <div style="font-size:12px;color:#888"
+                                 th:text="${c.lastMessageAt != null} ? ${#temporals.format(c.lastMessageAt, 'dd/MM/yyyy HH:mm')} : ''">—</div>
+                        </div>
+                        <i class="bi bi-chevron-right" style="color:#cbd5e1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

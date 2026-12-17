@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chat hỗ trợ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: userSide('support')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2>
+                        <i class="bi bi-headset"></i>
+                        <span th:text="${other != null} ? ${other.fullName} : 'Bộ phận hỗ trợ'">Hỗ trợ</span>
+                    </h2>
+                    <a href="/support/chat" class="vm-btn vm-btn-sm vm-btn-gray">
+                        <i class="bi bi-arrow-left"></i> Danh sách
+                    </a>
+                </div>
+
+                <div class="vm-card" style="padding:0;display:flex;flex-direction:column;height:min(66vh,620px)">
+                    <!-- Khung tin nhắn -->
+                    <div id="chatBox" style="flex:1;overflow-y:auto;padding:20px;background:#f8fafc">
+                        <div th:if="${#lists.isEmpty(messages)}" class="vm-empty" style="padding:30px;text-align:center">
+                            Chưa có tin nhắn. Hãy gửi lời chào tới bộ phận hỗ trợ.
+                        </div>
+
+                        <div th:each="m : ${messages}" class="vm-support-message"
+                             th:classappend="${m.sender.id == meId} ? 'vm-support-message-own' : ''">
+                            <div class="vm-support-message-group">
+                                <div th:if="${m.sender.id != meId}" class="vm-support-message-meta"
+                                     th:text="${m.sender.fullName}">Tên</div>
+                                <div class="vm-support-message-bubble" th:text="${m.content}"></div>
+                                <div class="vm-support-message-meta"
+                                     th:text="${#temporals.format(m.createdAt, 'HH:mm dd/MM')}">giờ</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Ô nhập -->
+                    <form th:action="@{/support/chat/{id}/send(id=${conversation.id})}" method="post"
+                          style="display:flex;gap:10px;padding:14px;border-top:1px solid #e5e7eb;background:#fff">
+                        <input class="vm-input" type="text" name="content" maxlength="2000" required
+                               autocomplete="off" placeholder="Nhập tin nhắn tới bộ phận hỗ trợ..."
+                               style="flex:1">
+                        <button type="submit" class="vm-btn"><i class="bi bi-send"></i> Gửi</button>
+                    </form>
+                </div>
+
+                <div class="vm-alert vm-alert-info" style="margin-top:14px">
+                    <i class="bi bi-shield-lock"></i>
+                    Cuộc trò chuyện này chỉ có bạn và nhân viên hỗ trợ xem được.
+                    Tin nhắn được lưu lại để bạn xem lại lịch sử bất cứ lúc nào.
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    // Cuộn xuống tin nhắn mới nhất
+    var box = document.getElementById('chatBox');
+    if (box) { box.scrollTop = box.scrollHeight; }
+    // Trạng thái đang gửi cho nút submit
+    document.querySelectorAll('form[action$="/send"]').forEach(function (f) {
+        f.addEventListener('submit', function () {
+            var btn = f.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang gửi...'; }
+        });
+    });
+</script>
+</body>
+</html>

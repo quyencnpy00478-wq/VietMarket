@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Báo cáo sản phẩm')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <th:block th:if="${admin}"><aside th:replace="~{fragments/layout :: adminSide('product-reports')}"></aside></th:block>
+            <th:block th:unless="${admin}"><aside th:replace="~{fragments/layout :: csSide('product-reports')}"></aside></th:block>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-flag"></i> Báo cáo sản phẩm vi phạm</h2>
+                    <span style="font-size:13.5px;color:var(--vm-text-muted)"
+                          th:text="${reports.totalElements} + ' báo cáo'">0</span>
+                </div>
+
+                <div class="vm-card vm-empty" th:if="${reports.empty}">
+                    <i class="bi bi-shield-check"></i>
+                    <h3>Chưa có báo cáo sản phẩm nào</h3>
+                </div>
+
+                <div class="vm-card" th:unless="${reports.empty}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Lý do báo cáo</th>
+                                <th>Trạng thái / Kết quả</th>
+                                <th class="vm-table-col-actions" th:if="${admin}">Xử lý</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="report : ${reports}">
+                                <td>
+                                    <a th:href="${admin} ? @{/admin/products/{id}(id=${report.productId})} : @{/product/{id}(id=${report.productId})}"
+                                       style="font-weight:700" th:text="${report.productName}">Sản phẩm</a>
+                                </td>
+                                <td style="max-width:340px" th:text="${report.reason}">Lý do</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${report.resolvedAt != null} ? 'vm-tag-completed' : 'vm-tag-pending'"
+                                          th:text="${report.resolvedAt != null ? 'Đã xử lý' : 'Đang chờ xử lý'}">Trạng thái</span>
+                                    <div th:if="${report.resolution != null}" style="font-size:12.5px;color:var(--vm-text-soft);margin-top:4px"
+                                         th:text="${report.resolution}"></div>
+                                </td>
+                                <td class="vm-table-col-actions" th:if="${admin}">
+                                    <form th:if="${report.resolvedAt == null}"
+                                          th:action="@{/admin/product-reports/{id}/resolve(id=${report.id})}" method="post"
+                                          class="vm-table-actions">
+                                        <input class="vm-input" name="resolution" maxlength="450" required
+                                               placeholder="Nhập kết quả xử lý..."
+                                               style="width:220px;min-height:32px;padding:4px 10px;font-size:12.5px">
+                                        <button class="vm-btn vm-btn-sm" type="submit">Lưu kết quả</button>
+                                    </form>
+                                    <span th:if="${report.resolvedAt != null}" style="font-size:12px;color:var(--vm-text-muted)">Hoàn tất</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${reports.totalPages > 1}">
+                    <a th:if="${reports.hasPrevious()}" th:href="@{${reportPath}(page=${reports.number - 1})}">
+                        <i class="bi bi-chevron-left"></i> Trang trước
+                    </a>
+                    <span class="active" th:text="${(reports.number + 1) + ' / ' + reports.totalPages}">1</span>
+                    <a th:if="${reports.hasNext()}" th:href="@{${reportPath}(page=${reports.number + 1})}">
+                        Trang sau <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <th:block th:replace="~{fragments/layout :: head(${product.name})}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container vm-catalog vm-product-detail">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <!-- Đường dẫn -->
+    <nav class="vm-breadcrumb" aria-label="Đường dẫn">
+        <a href="/">Trang chủ</a> <i class="bi bi-chevron-right"></i>
+        <a th:href="@{'/products?category=' + ${product.category.id}}" th:text="${product.category.name}">Danh mục</a>
+        <i class="bi bi-chevron-right"></i>
+        <span aria-current="page" th:text="${product.name}">Sản phẩm</span>
+    </nav>
+
+    <section class="vm-section">
+        <div class="vm-detail">
+            <div class="vm-detail-gallery" data-product-gallery>
+                <div class="vm-gallery-main">
+                    <img data-gallery-main th:src="${product.mainImage}" th:alt="${product.name}"
+                         th:hidden="${product.images.isEmpty() and !#strings.isEmpty(information.videoUrl)}">
+                    <video th:if="${!#strings.isEmpty(information.videoUrl)}" data-gallery-video
+                           th:src="${information.videoUrl}" th:poster="${product.mainImage}"
+                           controls preload="none" th:hidden="${!product.images.isEmpty()}">Trình duyệt không hỗ trợ video.</video>
+                </div>
+                <div class="vm-gallery-thumbs" th:if="${!product.images.isEmpty() or !#strings.isEmpty(information.videoUrl)}">
+                    <button type="button" th:each="img, st : ${product.images}"
+                            th:attr="data-image=${img.url},aria-pressed=${st.first},aria-label=${'Xem ảnh ' + (st.index + 1)}">
+                        <img th:src="${img.url}" alt="" loading="lazy">
+                    </button>
+                    <button type="button" data-video th:attr="aria-pressed=${product.images.isEmpty()}"
+                            th:if="${!#strings.isEmpty(information.videoUrl)}" aria-label="Xem video">
+                        <i class="bi bi-play-circle" aria-hidden="true"></i> Video
+                    </button>
+                </div>
+            </div>
+
+            <div class="vm-detail-content">
+                <h1 class="vm-detail-title" th:text="${product.name}">Tên sản phẩm</h1>
+                <div class="vm-detail-meta">
+                    <a href="#danh-gia" th:if="${reviewCount > 0}" class="vm-stars">
+                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                        <strong th:text="${#numbers.formatDecimal(rating, 1, 'NONE', 1, 'COMMA')}"></strong>
+                        <span th:text="${'(' + reviewCount + ' đánh giá)'}"></span>
+                    </a>
+                    <a href="#danh-gia" th:if="${reviewCount == 0}">Chưa có đánh giá</a>
+                    <span th:text="${'Đã bán ' + soldUnits}">Đã bán 0</span>
+                    <span th:if="${!#strings.isEmpty(product.province)}">
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                        <span th:text="${product.province}"></span>
+                    </span>
+                </div>
+
+                <div class="vm-detail-price" aria-live="polite">
+                    <span class="now" id="catalog-price"
+                          th:text="${#numbers.formatDecimal(product.price, 0, 'POINT', 0, 'COMMA') + ' ₫'}">0 ₫</span>
+                    <span class="old" id="catalog-old-price" th:if="${product.discountPercent > 0}"
+                          th:text="${#numbers.formatDecimal(product.originalPrice, 0, 'POINT', 0, 'COMMA') + ' ₫'}"></span>
+                    <span class="off" id="catalog-discount" th:if="${product.discountPercent > 0}"
+                          th:text="${'Giảm ' + product.discountPercent + '%'}"></span>
+                </div>
+
+                <p class="vm-detail-shipping">
+                    <i class="bi bi-truck" aria-hidden="true"></i>
+                    <span th:text="${'Phí vận chuyển dự kiến: ' + #numbers.formatDecimal(shippingFee, 0, 'POINT', 0, 'COMMA') + ' ₫ mỗi người bán'}"></span>
+                </p>
+
+                <form th:if="${isOwner != true and product.available and maxPurchaseQuantity > 0}"
+                      th:action="@{/cart/add}" method="post" id="catalog-buy-form" class="vm-catalog-buy">
+                    <input type="hidden" name="productId" th:value="${product.id}">
+                    <div th:unless="${variants.isEmpty()}">
+                        <label for="catalog-variant" class="vm-label">Phân loại</label>
+                        <select name="variantId" id="catalog-variant" required class="vm-select">
+                            <option value="">Chọn phân loại</option>
+                            <option th:each="variant : ${variants}" th:value="${variant.id}"
+                                    th:disabled="${!variant.item.available}"
+                                    th:attr="data-stock=${variant.item.quantity},data-price=${#numbers.formatDecimal(variant.item.price, 0, 'POINT', 0, 'COMMA') + ' ₫'}"
+                                    th:text="${variant.label + ' · ' + #numbers.formatDecimal(variant.item.price, 0, 'POINT', 0, 'COMMA') + ' ₫' + (variant.item.available ? '' : ' · Hết hàng')}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="vm-catalog-quantity">
+                        <label class="vm-label" for="catalog-quantity">Số lượng</label>
+                        <div class="vm-qty vm-qty-lg">
+                            <button type="button" class="qty-minus" aria-label="Giảm số lượng">−</button>
+                            <input type="number" id="catalog-quantity" name="quantity" value="1" min="1"
+                                   th:max="${maxPurchaseQuantity}" inputmode="numeric" required>
+                            <button type="button" class="qty-plus" aria-label="Tăng số lượng">+</button>
+                        </div>
+                        <span id="catalog-stock" class="vm-catalog-stock"
+                              th:text="${variants.isEmpty() ? product.quantity + ' sản phẩm có sẵn' : ''}"></span>
+                    </div>
+                    <div class="vm-catalog-purchase-actions">
+                        <button type="submit" class="vm-btn vm-btn-outline vm-btn-lg">
+                            <i class="bi bi-cart-plus" aria-hidden="true"></i> Thêm vào giỏ hàng
+                        </button>
+                        <button type="submit" th:formaction="@{/product/{id}/buy-now(id=${product.id})}"
+                                class="vm-btn vm-btn-lg">Mua ngay</button>
+                    </div>
+                </form>
+
+                <!-- Người bán -->
+                <div class="vm-seller-box">
+                    <div class="vm-avatar">
+                        <img th:if="${product.seller.avatar != null}" th:src="${product.seller.avatar}" alt="avatar">
+                        <span th:unless="${product.seller.avatar != null}"
+                              th:text="${#strings.substring(product.seller.fullName, 0, 1)}">A</span>
+                    </div>
+                    <div class="vm-seller-info">
+                        <div class="vm-seller-name" th:text="${product.seller.displayStoreName}">Người bán</div>
+                        <div class="vm-seller-meta">
+                            <span class="vm-stars"><i class="bi bi-star-fill"></i>
+                                <strong style="color:#1c2430" th:text="${sellerRating}">0</strong></span>
+                            <span th:text="'(' + ${sellerReviewCount} + ' đánh giá)'">(0)</span>
+                            <span class="sep">|</span>
+                            <span th:text="${sellerProductCount} + ' sản phẩm'">0 sản phẩm</span>
+                        </div>
+                    </div>
+                    <form th:action="@{/messages/start}" method="post" th:unless="${isOwner}">
+                        <input type="hidden" name="productId" th:value="${product.id}">
+                        <button type="submit" class="vm-btn vm-btn-outline">
+                            <i class="bi bi-chat-dots"></i> Liên hệ người bán
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Nút hành động -->
+                <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap" th:unless="${isOwner}">
+                    <a th:href="@{'/exchange/new/' + ${product.id}}" class="vm-btn vm-btn-green vm-btn-lg"
+                       style="flex:1;min-width:150px"
+                       th:if="${product.tradeType.name() != 'SALE' and product.status.name() == 'AVAILABLE'}">
+                        <i class="bi bi-arrow-left-right"></i> Đề nghị trao đổi
+                    </a>
+                    <button type="button" class="vm-btn vm-btn-gray vm-btn-lg" id="vmFavBtn"
+                            th:attr="data-product-id=${product.id}">
+                        <i class="bi" th:classappend="${isFavorite != null and isFavorite} ? 'bi-heart-fill' : 'bi-heart'"></i>
+                        Yêu thích
+                    </button>
+                </div>
+
+                <div class="vm-alert vm-alert-warning" style="margin-top:16px"
+                     th:if="${product.status.name() != 'AVAILABLE'}">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                    <span>Sản phẩm này hiện <strong th:text="${product.status.label}">không còn hàng</strong>.
+                          Bạn vẫn có thể liên hệ người bán để hỏi thêm.</span>
+                </div>
+
+                <div class="vm-alert vm-alert-info" style="margin-top:16px" th:if="${isOwner}">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <p th:if="${product.moderationReason != null}" th:text="${product.moderationReason}"></p>
+                    <span>Đây là sản phẩm của bạn.
+                        <a th:href="@{'/product/' + ${product.id} + '/edit'}" style="color:#0d47a1;font-weight:600">Sửa sản phẩm</a>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="vm-section vm-catalog-panel" id="thong-so">
+        <h2>Thông số kỹ thuật</h2>
+        <table class="vm-spec-table">
+            <tbody>
+                <tr>
+                    <th scope="row">Danh mục</th>
+                    <td th:text="${product.category.name}"></td>
+                </tr>
+                <tr>
+                    <th scope="row">Tình trạng sản phẩm</th>
+                    <td th:text="${product.condition.label}"></td>
+                </tr>
+                <tr>
+                    <th scope="row">Hình thức giao dịch</th>
+                    <td th:text="${product.tradeType.label}"></td>
+                </tr>
+                <tr>
+                    <th scope="row">Trạng thái</th>
+                    <td th:text="${product.status.label}"></td>
+                </tr>
+                <tr>
+                    <th scope="row">Tồn kho sản phẩm</th>
+                    <td th:text="${product.quantity + ' sản phẩm'}"></td>
+                </tr>
+                <tr>
+                    <th scope="row">Khu vực</th>
+                    <td th:text="${#strings.isEmpty(product.province) ? 'Đang cập nhật' : product.province + (#strings.isEmpty(product.ward) ? '' : ', ' + product.ward)}"></td>
+                </tr>
+                <tr>
+                    <th scope="row">Ngày đăng</th>
+                    <td th:text="${#temporals.format(product.createdAt, 'dd/MM/yyyy HH:mm')}"></td>
+                </tr>
+                <tr th:each="spec : ${information.specifications}">
+                    <th scope="row" th:text="${spec.key}"></th>
+                    <td th:text="${#strings.isEmpty(spec.value) ? 'Đang cập nhật' : spec.value}"></td>
+                </tr>
+                <tr th:if="${information.specifications == null or information.specifications.isEmpty()}">
+                    <th scope="row">Thông số bổ sung</th>
+                    <td>Đang cập nhật</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="vm-section vm-catalog-panel" id="gioi-thieu">
+        <h2>Giới thiệu chi tiết</h2>
+        <h3>Tổng quan</h3>
+        <p class="vm-product-copy" th:text="${introduction.overview() ?: 'Đang cập nhật'}"></p>
+        <p class="vm-product-copy" th:if="${introduction.additionalDescription() != null}"
+           th:text="${introduction.additionalDescription()}"></p>
+        <div class="vm-catalog-copy-grid">
+            <div>
+                <h3>Tính năng nổi bật</h3>
+                <p class="vm-product-copy" th:text="${#strings.isEmpty(information.highlights) ? 'Đang cập nhật' : information.highlights}"></p>
+            </div>
+            <div>
+                <h3>Hướng dẫn sử dụng và bảo quản</h3>
+                <p class="vm-product-copy" th:text="${#strings.isEmpty(information.usageAndCare) ? 'Đang cập nhật' : information.usageAndCare}"></p>
+            </div>
+            <div>
+                <h3>Bộ sản phẩm gồm những gì</h3>
+                <p class="vm-product-copy" th:text="${#strings.isEmpty(information.packageContents) ? 'Đang cập nhật' : information.packageContents}"></p>
+            </div>
+            <div>
+                <h3>Bảo hành và đổi trả</h3>
+                <p class="vm-product-copy"><strong>Bảo hành</strong> ·
+                    <span th:text="${#strings.isEmpty(information.warranty) ? 'Đang cập nhật' : information.warranty}"></span>
+                </p>
+                <p class="vm-product-copy"><strong>Đổi trả</strong> ·
+                    <span th:text="${#strings.isEmpty(information.returnPolicy) ? 'Đang cập nhật' : information.returnPolicy}"></span>
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <details sec:authorize="hasRole('CUSTOMER')" th:if="${isOwner != true and product.status.isPublic()}" class="vm-section vm-catalog-panel">
+        <summary>Báo cáo sản phẩm</summary>
+        <form th:action="@{/product/{id}/report(id=${product.id})}" method="post">
+            <label>Lý do <textarea class="vm-input" name="reason" maxlength="450" required></textarea></label>
+            <button type="submit" class="vm-btn">Gửi báo cáo</button>
+        </form>
+    </details>
+
+    <!-- Đánh giá -->
+    <section class="vm-section" id="danh-gia">
+        <div class="vm-card">
+            <h2 style="font-size:16px;font-weight:700;margin:0 0 16px;color:#0f3460">
+                <i class="bi bi-star"></i> Đánh giá sản phẩm
+                <span style="font-weight:400;font-size:13.5px;color:#757575"
+                      th:text="'(' + ${reviewCount} + ')'">(0)</span>
+            </h2>
+
+            <div th:if="${reviews.isEmpty()}" class="vm-empty" style="padding:30px">
+                <i class="bi bi-chat-square-text"></i>
+                <h3>Chưa có đánh giá nào</h3>
+                <p>Hãy là người đầu tiên đánh giá sản phẩm này sau khi mua hàng.</p>
+            </div>
+
+            <!--
+              Gợi ý đánh giá: đánh giá gắn với ĐƠN HÀNG (không phải sản phẩm),
+              nên nếu người dùng đã mua và đơn đã hoàn tất, hiện nút dẫn tới đơn
+              để viết đánh giá ở đó.
+            -->
+            <div th:if="${reviewableOrderId != null}"
+                 style="padding:14px;background:#e8f5e9;border-radius:8px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+                <i class="bi bi-patch-check" style="color:#26aa99;font-size:20px"></i>
+                <div style="flex:1;min-width:180px;font-size:13.5px">
+                    Bạn đã mua sản phẩm này. Hãy chia sẻ cảm nhận của bạn!
+                </div>
+                <a th:href="@{'/orders/' + ${reviewableOrderId}}"
+                   class="vm-btn vm-btn-green vm-btn-sm">
+                    <i class="bi bi-star"></i> Viết đánh giá
+                </a>
+            </div>
+
+            <div th:each="r : ${reviews}" style="padding:14px 0;border-bottom:1px solid #e8e8e8">
+                <div style="display:flex;gap:12px;align-items:flex-start">
+                    <div class="vm-avatar sm">
+                        <span th:text="${#strings.substring(r.reviewer.fullName, 0, 1)}">A</span>
+                    </div>
+                    <div style="flex:1">
+                        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                            <strong style="font-size:13.5px" th:text="${r.reviewer.fullName}">Người đánh giá</strong>
+                            <span style="font-size:12px;color:#757575"
+                                  th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy')}">01/01/2026</span>
+                        </div>
+                        <div class="vm-stars" style="margin:4px 0">
+                            <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                                <i class="bi" th:classappend="${i <= r.rating} ? 'bi-star-fill' : 'bi-star'"></i>
+                            </th:block>
+                        </div>
+                        <div style="font-size:13.5px;line-height:1.6" th:text="${r.comment}">Nhận xét</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sản phẩm liên quan -->
+    <section class="vm-section" th:if="${!related.isEmpty()}">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-grid"></i> Sản phẩm liên quan</h2>
+        </div>
+        <div class="vm-grid vm-catalog-grid">
+            <th:block th:each="p : ${related}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/catalog.js}" defer></script>
+</body>
+</html>

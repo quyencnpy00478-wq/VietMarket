@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('orders')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-receipt"></i> Đơn hàng <span th:text="${order.code}">VM000</span></h2>
+                    <a href="/admin/orders" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách đơn</a>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px" class="vm-admin-two-col">
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Thông tin giao nhận &amp; thanh toán</h3>
+                        <div class="vm-kv-list">
+                            <div><span>Người mua</span><strong th:text="${order.buyer.fullName} + ' (' + ${order.buyer.email} + ')'">Buyer</strong></div>
+                            <div><span>Người bán</span><strong th:text="${order.seller.displayStoreName} + ' (' + ${order.seller.email} + ')'">Seller</strong></div>
+                            <div><span>Người nhận</span><strong th:text="${order.receiverName} + ' • ' + ${T(com.vietmarket.controller.AdminBadgeAdvice).maskPhone(order.receiverPhone)}">Receiver</strong></div>
+                            <div><span>Địa chỉ giao</span><strong th:text="${order.shippingAddress}">Addr</strong></div>
+                            <div><span>Phương thức TT</span><strong th:text="${order.paymentMethod} + ' (Mô phỏng)'">COD</strong></div>
+                            <div><span>Tiền hàng</span><strong th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong></div>
+                            <div><span>Phí vận chuyển</span><strong th:text="${#numbers.formatDecimal(order.shippingFee, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong></div>
+                            <div><span>Tổng thanh toán</span><strong style="color:#ee4d2d" th:text="${#numbers.formatDecimal(order.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong></div>
+                            <div><span>Ghi chú</span><strong th:text="${order.note ?: '—'}">—</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Cập nhật trạng thái đơn hàng</h3>
+                        <p style="font-size:13px;color:#64748b;margin:0 0 12px">
+                            Trạng thái hiện tại:
+                            <span class="vm-tag" th:classappend="${'vm-tag-' + #strings.toLowerCase(order.status.name())}"
+                                  th:text="${order.status.label}">Chờ</span>
+                        </p>
+                        <form th:action="@{'/admin/orders/' + ${order.id} + '/status'}" method="post">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="status">Chuyển sang trạng thái</label>
+                                <select id="status" name="status" class="vm-select">
+                                    <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.label}"
+                                            th:selected="${order.status == st}">Trạng thái</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="vm-btn vm-btn-sm"
+                                    data-confirm="Xác nhận cập nhật trạng thái đơn hàng này? Hủy đơn sẽ tự động hoàn lại tồn kho.">
+                                <i class="bi bi-check-circle"></i> Cập nhật trạng thái
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="vm-card" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead><tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th></tr></thead>
+                            <tbody>
+                            <tr th:each="d : ${order.details}">
+                                <td th:text="${d.productName}">SP</td>
+                                <td class="vm-money" th:text="${#numbers.formatDecimal(d.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0</td>
+                                <td th:text="${d.quantity}">1</td>
+                                <td class="vm-money" style="font-weight:600;color:#ee4d2d"
+                                    th:text="${#numbers.formatDecimal(d.subtotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <section class="vm-card vm-section">
+        <h2>Lịch sử trạng thái đơn</h2>
+        <p th:if="${statusHistory.isEmpty()}">Chưa có thay đổi được ghi nhận.</p>
+        <ul><li th:each="entry : ${statusHistory}">
+            <time th:text="${#temporals.format(entry.createdAt, 'dd/MM/yyyy HH:mm')}"></time>
+            <strong th:text="${entry.actorName}"></strong>
+            <span th:text="${entry.summary}"></span>
+        </li></ul>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

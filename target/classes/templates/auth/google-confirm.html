@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Liên kết Google')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="vm-auth-wrap">
+    <section class="vm-auth-card">
+        <div class="vm-auth-head">
+            <div class="vm-avatar" th:if="${googleAvatar != null}">
+                <img th:src="${googleAvatar}" alt="Ảnh đại diện Google" referrerpolicy="no-referrer">
+            </div>
+            <div class="vm-auth-icon" th:if="${googleAvatar == null}" aria-hidden="true">
+                <i class="bi bi-google"></i>
+            </div>
+            <div>
+                <h1>Liên kết tài khoản Google</h1>
+                <p class="sub">Xác nhận liên kết tài khoản VietMarket hiện tại</p>
+            </div>
+        </div>
+        <p style="margin:0 0 18px;font-size:14px;color:var(--vm-text-soft)">
+            Bạn đang xác nhận liên kết email Google <strong th:text="${googleEmail}"></strong> với tài khoản VietMarket hiện tại để đăng nhập nhanh ở những lần sau.
+        </p>
+        <form th:action="@{/profile/google/confirm}" method="post" style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+            <a th:href="@{/profile}" class="vm-btn vm-btn-gray">Hủy</a>
+            <button type="submit" class="vm-btn"><i class="bi bi-check-circle"></i> Xác nhận liên kết</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <div style="padding:14px 0;font-size:13px;color:#757575">
+        <a href="/orders">Đơn hàng của tôi</a>
+        <i class="bi bi-chevron-right" style="font-size:10px"></i>
+        <span th:text="${order.code}">VM000</span>
+    </div>
+
+    <section class="vm-section" id="video-minh-chung"
+             th:if="${(isSeller and canUploadPacking) or (isBuyer and canUploadUnboxing)
+                 or ((isBuyer or isSeller) and (order.packingVideo != null or order.unboxingVideo != null))}">
+        <div class="vm-card vm-return-card">
+            <h2>Video minh chứng</h2>
+            <div th:replace="~{fragments/return-pickup :: evidence(${order})}"></div>
+            <form th:if="${(isSeller and canUploadPacking) or (isBuyer and canUploadUnboxing)}"
+                  class="vm-return-form" method="post" enctype="multipart/form-data"
+                  th:action="@{/orders/{id}/evidence(id=${order.id})}">
+                <label>
+                    <span th:text="${isSeller ? 'Video đóng gói trước khi giao hàng' : 'Video mở kiện sau khi nhận hàng'}"></span>
+                    <input class="vm-input" type="file" name="video" required accept="video/mp4,video/webm,.mp4,.webm">
+                </label>
+                <p class="vm-hint">MP4 hoặc WebM, tối đa 10 MB.</p>
+                <button class="vm-btn" type="submit">Lưu video minh chứng</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="vm-section" id="doi-tra" th:if="${(isBuyer and canRequestRefund) or !#lists.isEmpty(returnRequests)}">
+        <h2>Đổi trả và hoàn tiền</h2>
+        <div class="vm-card vm-return-card" th:if="${isBuyer and canRequestRefund}">
+            <p th:if="${order.packingVideo == null or order.unboxingVideo == null}" class="vm-hint">
+                Cần đủ video đóng gói của người bán và video mở kiện của bạn để gửi yêu cầu.
+            </p>
+            <form th:if="${order.packingVideo != null and order.unboxingVideo != null}"
+                  th:action="@{/orders/{id}/returns(id=${order.id})}" method="post" class="vm-return-form">
+                <p th:text="${'Mã đơn ' + order.code + ' · Đề nghị hoàn toàn bộ đơn ' + #numbers.formatDecimal(order.grandTotal, 0, 'POINT', 0, 'COMMA') + ' ₫'}"></p>
+                <label>Lý do trả hàng
+                    <input class="vm-input" name="reason" required minlength="5" maxlength="200"
+                           placeholder="Ví dụ: sản phẩm không hoạt động">
+                </label>
+                <label>Mô tả lỗi
+                    <textarea class="vm-textarea" name="description" maxlength="4000" rows="3"
+                              placeholder="Nêu tình trạng sản phẩm và thời điểm thấy lỗi trong video"></textarea>
+                </label>
+                <button class="vm-btn" type="submit">Gửi yêu cầu hoàn tiền</button>
+            </form>
+        </div>
+        <article th:each="ret : ${returnRequests}" class="vm-card vm-return-card">
+            <p><strong th:text="${ret.code}"></strong> · <span th:text="${ret.returnProgressLabel}"></span>
+                · Hoàn tiền: <span th:text="${ret.refundProgressLabel}"></span></p>
+            <p><strong>Lý do</strong> <span th:text="${ret.reason}"></span></p>
+            <p th:if="${ret.description != null}" th:text="${ret.description}" style="white-space:pre-wrap"></p>
+            <p th:if="${ret.refundAmount != null}">
+                <strong>Số tiền đề nghị</strong>
+                <span th:text="${#numbers.formatDecimal(ret.refundAmount, 0, 'POINT', 0, 'COMMA') + ' ₫'}"></span>
+            </p>
+            <p th:if="${ret.decisionNote != null}"><strong>Phản hồi</strong> <span th:text="${ret.decisionNote}"></span></p>
+            <th:block th:if="${ret.awaitingSellerReview}">
+                <p th:if="${isBuyer}" class="vm-hint">Đang chờ người bán đọc lý do và đối chiếu video.</p>
+                <form th:if="${isSeller}" method="post" class="vm-return-form"
+                      th:action="@{/orders/{oid}/returns/{rid}/review(oid=${order.id},rid=${ret.id})}">
+                    <a href="#video-minh-chung">Xem video của hai bên</a>
+                    <label>Phản hồi cho người mua
+                        <textarea class="vm-textarea" name="note" maxlength="1000" rows="2"
+                                  placeholder="Ghi lý do nếu từ chối"></textarea>
+                    </label>
+                    <div class="vm-return-actions">
+                        <button class="vm-btn" type="submit" name="decision" value="approve">Xác nhận trả hàng</button>
+                        <button class="vm-btn vm-btn-outline" type="submit" name="decision" value="reject">Từ chối</button>
+                    </div>
+                </form>
+            </th:block>
+            <form th:if="${isSeller and ret.sellerRefundPayable}" method="post" class="vm-return-form"
+                  th:action="@{/orders/{oid}/returns/{rid}/refund/paid(oid=${order.id},rid=${ret.id})}">
+                <p class="vm-hint">Xác nhận sau khi bạn đã trả tiền cho người mua.</p>
+                <button class="vm-btn" type="submit" data-confirm="Bạn đã trả tiền cho người mua?">Xác nhận đã hoàn tiền</button>
+            </form>
+            <th:block th:if="${ret.pickupStatus != null}">
+                <div th:replace="~{fragments/return-pickup :: pickup(${ret}, ${isBuyer}, ${isSeller}, false)}"></div>
+            </th:block>
+        </article>
+    </section>
+
+    <section class="vm-section">
+        <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start"
+             class="vm-order-layout">
+
+            <div>
+                <!-- Trạng thái + timeline -->
+                <div class="vm-card" style="margin-bottom:18px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+                        <div>
+                            <h2 style="font-size:17px;font-weight:700;margin:0 0 4px;color:#0f3460"
+                                th:text="'Đơn hàng ' + ${order.code}">Đơn hàng</h2>
+                            <div style="font-size:12.5px;color:#757575"
+                                 th:text="'Đặt lúc ' + ${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">Ngày</div>
+                        </div>
+                        <span class="vm-tag" style="font-size:13px;padding:6px 14px"
+                              th:classappend="${'vm-tag-' + #strings.toLowerCase(order.status.name())}"
+                              th:text="${order.status.label}">Chờ xác nhận</span>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="vm-timeline">
+                        <div class="vm-timeline-item"
+                             th:classappend="${order.status.name() != 'CANCELLED'} ? 'done'">
+                            <div class="t">Đơn hàng đã đặt</div>
+                            <div class="d" th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}">Thời gian</div>
+                        </div>
+                        <div class="vm-timeline-item"
+                             th:classappend="${order.status.name() == 'CONFIRMED' or order.status.name() == 'SHIPPING' or order.status.name() == 'DELIVERED' or order.status.name() == 'COMPLETED'} ? 'done'">
+                            <div class="t">Người bán xác nhận</div>
+                            <div class="d">Người bán đã xác nhận đơn hàng</div>
+                        </div>
+                        <div class="vm-timeline-item"
+                             th:classappend="${order.status.name() == 'SHIPPING' or order.status.name() == 'DELIVERED' or order.status.name() == 'COMPLETED'} ? 'done'">
+                            <div class="t">Đang giao hàng</div>
+                            <div class="d">Đơn hàng đã được giao cho đơn vị vận chuyển</div>
+                        </div>
+                        <div class="vm-timeline-item"
+                             th:classappend="${order.status.name() == 'DELIVERED' or order.status.name() == 'COMPLETED'} ? 'done'">
+                            <div class="t">Đã giao hàng</div>
+                            <div class="d">Shipper đã giao hàng cho bạn</div>
+                        </div>
+                        <div class="vm-timeline-item"
+                             th:classappend="${order.status.name() == 'COMPLETED'} ? 'done'">
+                            <div class="t">Hoàn tất</div>
+                            <div class="d">Bạn đã xác nhận nhận hàng thành công</div>
+                        </div>
+                        <div class="vm-timeline-item" th:if="${order.status.name() == 'CANCELLED'}">
+                            <div class="t" style="color:#c62828">Đơn hàng đã hủy</div>
+                            <div class="d">Tồn kho đã được hoàn lại</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sản phẩm -->
+                <div class="vm-card" style="margin-bottom:18px">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-box-seam"></i> Sản phẩm trong đơn
+                    </h3>
+                    <div th:each="d : ${order.details}"
+                         style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #f0f0f0;align-items:center">
+                        <img th:src="${d.productImage}" th:alt="${d.productName}"
+                             style="width:70px;height:70px;object-fit:cover;border-radius:6px">
+                        <div style="flex:1;min-width:0">
+                            <a th:if="${d.product != null}" th:href="@{'/product/' + ${d.product.id}}"
+                               style="font-weight:600;font-size:13.5px;display:block;margin-bottom:4px"
+                               th:text="${d.productName}">Sản phẩm</a>
+                            <span th:if="${d.product == null}" style="font-weight:600;font-size:13.5px"
+                                  th:text="${d.productName}">Sản phẩm</span>
+                            <div style="font-size:12.5px;color:#757575"
+                                 th:text="${#numbers.formatDecimal(d.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' ₫ x ' + ${d.quantity}">0 ₫ x 1</div>
+                        </div>
+                        <div style="font-weight:700;color:#ee4d2d"
+                             th:text="${#numbers.formatDecimal(d.subtotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                    </div>
+                </div>
+
+                <!-- Địa chỉ giao hàng -->
+                <div class="vm-card">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-geo-alt"></i> Địa chỉ giao hàng
+                    </h3>
+                    <table class="vm-spec-table">
+                        <tr><td>Người nhận</td><td th:text="${order.receiverName}">Tên</td></tr>
+                        <tr><td>Số điện thoại</td><td th:text="${order.receiverPhone}">SĐT</td></tr>
+                        <tr><td>Địa chỉ</td><td th:text="${order.shippingAddress}">Địa chỉ</td></tr>
+                        <tr><td>Phương thức thanh toán</td><td th:text="${order.paymentMethod}">COD</td></tr>
+                        <tr th:if="${order.note != null and !order.note.isEmpty()}">
+                            <td>Ghi chú</td><td th:text="${order.note}">Ghi chú</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cột phải: tổng tiền + hành động -->
+            <div>
+                <div class="vm-cart-summary" style="margin-bottom:18px">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-receipt"></i> Tổng kết
+                    </h3>
+                    <div class="vm-summary-row">
+                        <span>Tiền hàng</span>
+                        <strong th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                    </div>
+                    <div class="vm-summary-row">
+                        <span>Phí vận chuyển</span>
+                        <strong th:text="${#numbers.formatDecimal(order.shippingFee, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                    </div>
+                    <div class="vm-summary-row total">
+                        <span style="font-weight:700">Tổng cộng</span>
+                        <span class="val" th:text="${#numbers.formatDecimal(order.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</span>
+                    </div>
+                </div>
+
+                <!-- Người bán -->
+                <div class="vm-card" style="margin-bottom:18px">
+                    <h3 style="font-size:14px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                        <i class="bi bi-shop"></i> Người bán
+                    </h3>
+                    <div style="display:flex;gap:10px;align-items:center">
+                        <div class="vm-avatar sm">
+                            <span th:text="${#strings.substring(order.seller.fullName, 0, 1)}">A</span>
+                        </div>
+                        <div>
+                            <div style="font-weight:600;font-size:13.5px" th:text="${order.seller.fullName}">Người bán</div>
+                            <div style="font-size:12px;color:#757575" th:text="${order.seller.province}">Tỉnh</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hành động -->
+                <div class="vm-card">
+                    <h3 style="font-size:14px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                        <i class="bi bi-gear"></i> Thao tác
+                    </h3>
+
+                    <!-- Người bán: xác nhận / giao hàng / đã giao -->
+                    <form action="/orders/{id}/status" th:action="@{'/orders/' + ${order.id} + '/status'}"
+                          method="post" style="margin-bottom:8px"
+                          th:if="${isSeller and order.status.name() == 'PENDING'}">
+                        <input type="hidden" name="status" value="CONFIRMED">
+                        <button type="submit" class="vm-btn vm-btn-block">
+                            <i class="bi bi-check-circle"></i> Xác nhận đơn hàng
+                        </button>
+                    </form>
+                    <form th:action="@{'/orders/' + ${order.id} + '/status'}" method="post" style="margin-bottom:8px"
+                          th:if="${isSeller and order.status.name() == 'CONFIRMED'}">
+                        <input type="hidden" name="status" value="SHIPPING">
+                        <button th:disabled="${order.packingVideo == null}" type="submit" class="vm-btn vm-btn-block">
+                            <i class="bi bi-truck"></i> Giao cho vận chuyển
+                        </button>
+                    </form>
+                    <form th:action="@{'/orders/' + ${order.id} + '/status'}" method="post" style="margin-bottom:8px"
+                          th:if="${isSeller and order.status.name() == 'SHIPPING'}">
+                        <input type="hidden" name="status" value="DELIVERED">
+                        <button th:disabled="${order.packingVideo == null}" type="submit" class="vm-btn vm-btn-block">
+                            <i class="bi bi-box-seam"></i> Đã giao hàng
+                        </button>
+                    </form>
+
+                    <!-- Người mua: xác nhận đã nhận -->
+                    <form th:action="@{'/orders/' + ${order.id} + '/status'}" method="post" style="margin-bottom:8px"
+                          th:if="${isBuyer and order.status.name() == 'DELIVERED'}">
+                        <input type="hidden" name="status" value="COMPLETED">
+                        <button th:disabled="${order.unboxingVideo == null}" type="submit" class="vm-btn vm-btn-green vm-btn-block">
+                            <i class="bi bi-check2-all"></i> Đã nhận hàng
+                        </button>
+                    </form>
+
+                    <!-- Hủy đơn -->
+                    <form th:action="@{'/orders/' + ${order.id} + '/cancel'}" method="post" style="margin-bottom:8px"
+                          th:if="${(isBuyer or isSeller) and (order.status.name() == 'PENDING' or order.status.name() == 'CONFIRMED')}">
+                        <button type="submit" class="vm-btn vm-btn-gray vm-btn-block"
+                                data-confirm="Bạn chắc chắn muốn hủy đơn hàng này?">
+                            <i class="bi bi-x-circle"></i> Hủy đơn hàng
+                        </button>
+                    </form>
+
+                    <!-- Đánh giá -->
+                    <div th:if="${canReview}" style="margin-top:14px;padding-top:14px;border-top:1px solid #e8e8e8">
+                        <h4 style="font-size:13.5px;font-weight:700;margin:0 0 10px;color:#0f3460">
+                            <i class="bi bi-star"></i> Đánh giá người bán
+                        </h4>
+                        <form th:action="@{/reviews}" method="post">
+                            <input type="hidden" name="orderId" th:value="${order.id}">
+                            <div class="vm-form-group">
+                                <label class="vm-label">Số sao</label>
+                                <select name="rating" class="vm-select" required>
+                                    <option value="5">5 sao - Rất hài lòng</option>
+                                    <option value="4">4 sao - Hài lòng</option>
+                                    <option value="3">3 sao - Bình thường</option>
+                                    <option value="2">2 sao - Không hài lòng</option>
+                                    <option value="1">1 sao - Rất tệ</option>
+                                </select>
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label">Nhận xét</label>
+                                <textarea name="comment" class="vm-textarea" style="min-height:70px"
+                                          placeholder="Chia sẻ trải nghiệm của bạn về người bán..."></textarea>
+                            </div>
+                            <button type="submit" class="vm-btn vm-btn-block">
+                                <i class="bi bi-send"></i> Gửi đánh giá
+                            </button>
+                        </form>
+                    </div>
+
+                    <div th:if="${order.status.name() == 'COMPLETED' and isBuyer and !canReview}"
+                         class="vm-alert vm-alert-success" style="margin:0;font-size:12.5px">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Bạn đã đánh giá đơn hàng này. Cảm ơn bạn!</span>
+                    </div>
+
+                    <div th:if="${order.status.name() == 'COMPLETED' and isSeller}"
+                         class="vm-alert vm-alert-success" style="margin:0;font-size:12.5px">
+                        <i class="bi bi-check-circle-fill"></i>
+                        <span>Đơn hàng đã hoàn tất thành công.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<style>
+@media (max-width: 992px) {
+    .vm-order-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+</body>
+</html>

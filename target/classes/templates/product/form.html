@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${editing != null and editing} ? 'Sửa sản phẩm' : 'Đăng bán sản phẩm')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-card" style="max-width:860px;margin:0 auto">
+            <h1 style="font-size:20px;font-weight:700;margin:0 0 6px;color:#0f3460">
+                <i class="bi bi-box-seam"></i>
+                <span th:text="${editing != null and editing} ? 'Sửa sản phẩm' : 'Đăng bán sản phẩm mới'">Đăng bán</span>
+            </h1>
+            <p style="color:#757575;font-size:13.5px;margin:0 0 22px">
+                Điền đầy đủ thông tin để người mua dễ tìm thấy sản phẩm của bạn.
+            </p>
+
+            <form th:action="${editing != null and editing} ? @{'/product/' + ${productForm.id} + '/edit'} : @{/product/new}"
+                  method="post" enctype="multipart/form-data" th:object="${productForm}">
+
+                <div class="vm-form-group">
+                    <label class="vm-label" for="name">Tên sản phẩm <span class="req">*</span></label>
+                    <input type="text" id="name" th:field="*{name}" class="vm-input"
+                           th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'"
+                           placeholder="Ví dụ: iPhone 15 Pro Max 256GB Chính hãng">
+                    <span class="vm-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="vm-form-2col">
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="categoryId">Danh mục <span class="req">*</span></label>
+                        <select id="categoryId" th:field="*{categoryId}" class="vm-select"
+                                th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid'">
+                            <option value="">-- Chọn danh mục --</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                        </select>
+                        <span class="vm-error" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}"></span>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="condition">Tình trạng <span class="req">*</span></label>
+                        <select id="condition" th:field="*{condition}" class="vm-select">
+                            <option th:each="c : ${conditions}" th:value="${c.name()}" th:text="${c.label}"></option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px" class="vm-form-3col">
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="price">Giá bán (₫) <span class="req">*</span></label>
+                        <input type="number" id="price" th:field="*{price}" class="vm-input"
+                               th:classappend="${#fields.hasErrors('price')} ? 'is-invalid'"
+                               placeholder="1000000" min="0" step="1000">
+                        <span class="vm-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="originalPrice">Giá gốc (₫)</label>
+                        <input type="number" id="originalPrice" th:field="*{originalPrice}" class="vm-input"
+                               placeholder="Để trống nếu không giảm giá" min="0" step="1000">
+                        <span class="vm-hint">Nhập cao hơn giá bán để hiện % giảm giá.</span>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="quantity">Số lượng <span class="req">*</span></label>
+                        <input type="number" id="quantity" th:field="*{quantity}" class="vm-input"
+                               th:classappend="${#fields.hasErrors('quantity')} ? 'is-invalid'"
+                               min="1" max="10000">
+                        <span class="vm-error" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}"></span>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px" class="vm-form-3col">
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="tradeType">Hình thức giao dịch <span class="req">*</span></label>
+                        <select id="tradeType" th:field="*{tradeType}" class="vm-select">
+                            <option th:each="t : ${tradeTypes}" th:value="${t.name()}" th:text="${t.label}"></option>
+                        </select>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="province">Tỉnh / Thành phố <span class="req">*</span></label>
+                        <select id="province" th:field="*{province}" class="vm-select"
+                                th:classappend="${#fields.hasErrors('province')} ? 'is-invalid'">
+                            <option value="">-- Chọn --</option>
+                            <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"></option>
+                        </select>
+                        <span class="vm-error" th:if="${#fields.hasErrors('province')}" th:errors="*{province}"></span>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="ward">Phường / Xã / Đặc khu <span class="req">*</span></label>
+                        <select id="ward" name="ward" class="vm-select" required data-ward-for="province" th:data-selected="*{ward}">
+                            <option value="">Chọn phường, xã hoặc đặc khu</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="vm-form-group">
+                    <label class="vm-label" for="description">Mô tả sản phẩm <span class="req">*</span></label>
+                    <textarea id="description" th:field="*{description}" class="vm-textarea"
+                              th:classappend="${#fields.hasErrors('description')} ? 'is-invalid'"
+                              placeholder="Mô tả chi tiết: tình trạng thực tế, phụ kiện kèm theo, lý do bán, bảo hành..."></textarea>
+                    <span class="vm-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span>
+                    <span class="vm-hint">Tối thiểu 20 ký tự. Mô tả càng chi tiết càng dễ bán.</span>
+                </div>
+
+                <div class="vm-form-group" data-gallery-url-input>
+                    <label class="vm-label" for="imageUrls">Ảnh sản phẩm (nhập URL)</label>
+                    <textarea id="imageUrls" th:field="*{imageUrls}" class="vm-textarea" style="min-height:80px"
+                              placeholder="/images/products/dienthoai1.jpg&#10;https://example.com/anh2.jpg"></textarea>
+                    <span class="vm-hint">Mỗi dòng một URL ảnh. Ảnh đầu tiên là ảnh đại diện.</span>
+                </div>
+
+                <div class="vm-form-group">
+                    <label class="vm-label" for="imageFiles">Hoặc tải ảnh từ máy</label>
+                    <input type="file" id="imageFiles" name="imageFiles" class="vm-input"
+                           accept="image/jpeg,image/png,image/gif,image/webp" multiple>
+                    <span class="vm-hint">JPG, JPEG, PNG, GIF, WEBP. Tối đa 8 ảnh, 10 MB mỗi ảnh và 28 MB cho tổng số ảnh mới.</span>
+                    <span class="vm-error" th:if="${imageRetryHint != null}" th:text="${imageRetryHint}"></span>
+                    <input type="hidden" name="imageOrder" id="imageOrder">
+                    <div id="vm-gallery-editor" hidden>
+                        <p id="vm-gallery-count" role="status"></p>
+                        <p class="vm-error" id="vm-gallery-error" role="alert"></p>
+                        <ol id="vm-gallery-previews"></ol>
+                        <button type="button" class="vm-btn vm-btn-gray" id="vm-gallery-add-url">Thêm ảnh bằng URL</button>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+                    <button type="submit" class="vm-btn vm-btn-lg" data-loading-text="Đang lưu sản phẩm…">
+                        <i class="bi bi-check-circle"></i>
+                        <span th:text="${editing != null and editing} ? 'Lưu thay đổi' : 'Đăng bán sản phẩm'">Đăng bán</span>
+                    </button>
+                    <a th:href="${editing != null and editing} ? @{'/product/' + ${productForm.id}} : @{/seller/products}"
+                       class="vm-btn vm-btn-gray vm-btn-lg">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<style>
+@media (max-width: 768px) {
+    .vm-form-2col, .vm-form-3col { grid-template-columns: 1fr !important; }
+}
+</style>
+<script th:src="@{/js/product-gallery-editor.js}" defer></script>
+<script th:src="@{/js/wards.js}" th:data-url="@{/data/wards.json}" defer></script>
+</body>
+</html>

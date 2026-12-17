@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng nhập')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-auth-wrap">
+    <div class="vm-auth-card">
+        <div class="vm-auth-head">
+            <div class="vm-auth-icon" aria-hidden="true">
+                <i class="bi bi-box-arrow-in-right"></i>
+            </div>
+            <div>
+                <h1 th:text="#{nav.login}">Đăng nhập</h1>
+                <p class="sub">Chào mừng bạn quay lại VIETMARKET</p>
+            </div>
+        </div>
+
+        <div class="vm-auth-alerts">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div th:if="${param.google != null}" th:switch="${param.google[0]}" class="vm-alert vm-alert-warning" role="status">
+                <i class="bi bi-google" aria-hidden="true"></i>
+                <span th:case="'pending'">Tài khoản chưa hoạt động. Vui lòng liên hệ CSKH.</span>
+                <span th:case="'rejected'">Tài khoản đã bị từ chối. Liên hệ Trung tâm trợ giúp để được hỗ trợ.</span>
+                <span th:case="'blocked'">Tài khoản đang bị khóa hoặc cấm truy cập.</span>
+                <span th:case="'existing'">Email đã thuộc một tài khoản VietMarket. Hãy đăng nhập bằng tài khoản đó, sau đó chọn liên kết Google trong Hồ sơ.</span>
+                <span th:case="'verification'">Google chưa cung cấp địa chỉ email đã xác minh cho phiên này.</span>
+                <span th:case="'denied'">Bạn đã từ chối cấp quyền đăng nhập Google. Bạn có thể thử lại hoặc đăng nhập bằng email và mật khẩu.</span>
+                <span th:case="'unconfigured'">Tính năng Google OAuth chưa được bật (thiếu biến môi trường <code>GOOGLE_CLIENT_ID</code> và <code>GOOGLE_CLIENT_SECRET</code>). Vui lòng cấu hình hoặc đăng nhập bằng email và mật khẩu.</span>
+                <span th:case="*">Phiên xác thực Google đã bị hủy hoặc hết hạn. Bạn có thể thử lại.</span>
+            </div>
+            <div class="vm-alert vm-alert-error" role="alert" th:if="${param.error}">
+                <i class="bi bi-exclamation-triangle-fill"></i>
+                <span>Email hoặc mật khẩu không đúng. Vui lòng thử lại.</span>
+            </div>
+            <div class="vm-alert vm-alert-warning" role="alert" th:if="${param.required}">
+                <i class="bi bi-lock-fill"></i>
+                <span>Bạn cần đăng nhập để tiếp tục thao tác này.</span>
+            </div>
+            <div class="vm-alert vm-alert-success" role="status" th:if="${param.logout}">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Bạn đã đăng xuất thành công.</span>
+            </div>
+        </div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="vm-form-group">
+                <label class="vm-label" for="email">Email <span class="req">*</span></label>
+                <input type="email" id="email" name="email" class="vm-input"
+                       placeholder="email@example.com" autocomplete="email" required autofocus>
+            </div>
+            <div class="vm-form-group">
+                <label class="vm-label" for="password">Mật khẩu <span class="req">*</span></label>
+                <div class="vm-input-wrap">
+                    <input type="password" id="password" name="password" class="vm-input"
+                           placeholder="Nhập mật khẩu" autocomplete="current-password" required>
+                    <button type="button" class="vm-pw-toggle" data-pw-target="password"
+                            aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện hoặc ẩn mật khẩu">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="vm-btn vm-btn-block vm-btn-lg" data-loading-text="Đang đăng nhập…">
+                <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+            </button>
+        </form>
+
+        <div class="vm-auth-divider"><span>hoặc</span></div>
+
+        <a th:href="@{/auth/google}" class="vm-btn vm-btn-outline vm-btn-block vm-google-button">
+            <i class="bi bi-google" aria-hidden="true"></i> Đăng nhập bằng Google
+        </a>
+
+        <div class="vm-auth-links">
+            <a href="/forgot-password" class="vm-auth-link-muted">Quên mật khẩu?</a>
+            <span>Chưa có tài khoản? <a href="/register" class="vm-auth-link-accent">Đăng ký</a></span>
+        </div>
+
+        <div class="vm-demo-accounts">
+            <strong><i class="bi bi-shield-check"></i> Lưu ý khởi động local:</strong><br>
+            Cơ sở dữ liệu local được làm mới sạch mỗi lần chạy lại ứng dụng (không dùng tài khoản mẫu).<br>
+            Hãy bấm <a href="/register" class="vm-auth-link-accent">Đăng ký ngay</a> để bắt đầu mua hàng.
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

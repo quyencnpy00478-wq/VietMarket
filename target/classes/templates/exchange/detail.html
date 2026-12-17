@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết trao đổi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-arrow-left-right"></i> Giao dịch trao đổi</h2>
+            <a href="/exchange/inbox" class="more">Hộp thư trao đổi <i class="bi bi-chevron-right"></i></a>
+        </div>
+
+        <div class="vm-card" style="max-width:900px;margin:0 auto">
+            <!-- Thông tin chung -->
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:18px">
+                <div>
+                    <div style="font-size:12px;color:#757575;margin-bottom:4px">
+                        Mã giao dịch: <strong th:text="${req.code}">EX000</strong>
+                        <span style="margin:0 6px">|</span>
+                        <span th:text="${#temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm')}">Thời gian</span>
+                    </div>
+                    <div style="font-size:14px">
+                        <strong th:text="${req.requester.fullName}">Người gửi</strong>
+                        <i class="bi bi-arrow-right" style="margin:0 6px;color:#26aa99"></i>
+                        <strong th:text="${req.owner.fullName}">Người nhận</strong>
+                    </div>
+                </div>
+                <span class="vm-tag" style="font-size:12.5px;padding:5px 12px"
+                      th:classappend="${'vm-tag-' + #strings.toLowerCase(req.status.name())}"
+                      th:text="${req.status.label}">Chờ xử lý</span>
+            </div>
+
+            <!-- Hai sản phẩm đổi nhau -->
+            <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:18px"
+                 class="vm-exchange-pair">
+                <div style="display:flex;gap:11px;align-items:center;padding:12px;background:#f5f7fa;border-radius:8px">
+                    <img th:src="${req.offeredProduct != null ? req.offeredProduct.mainImage : '/images/no-image.svg'}"
+                         alt="" style="width:70px;height:70px;object-fit:cover;border-radius:6px">
+                    <div style="min-width:0">
+                        <div style="font-size:11px;color:#757575;margin-bottom:3px">SẢN PHẨM ĐEM ĐỔI</div>
+                        <div style="font-size:13px;font-weight:600;line-height:1.35"
+                             th:text="${req.offeredProduct != null ? req.offeredProduct.name : 'Không có'}">Tên</div>
+                    </div>
+                </div>
+                <div style="text-align:center;color:#26aa99;font-size:22px">
+                    <i class="bi bi-arrow-left-right"></i>
+                </div>
+                <div style="display:flex;gap:11px;align-items:center;padding:12px;background:#fff1ec;border-radius:8px">
+                    <img th:src="${req.targetProduct.mainImage}" alt=""
+                         style="width:70px;height:70px;object-fit:cover;border-radius:6px">
+                    <div style="min-width:0">
+                        <div style="font-size:11px;color:#757575;margin-bottom:3px">SẢN PHẨM MUỐN LẤY</div>
+                        <div style="font-size:13px;font-weight:600;line-height:1.35"
+                             th:text="${req.targetProduct.name}">Tên</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tiền bù -->
+            <div th:if="${req.cashDifference != null and req.cashDifference.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                 style="font-size:13.5px;margin-bottom:12px">
+                <i class="bi bi-cash-coin" style="color:#26aa99"></i>
+                Tiền bù thêm: <strong style="color:#ee4d2d"
+                                      th:text="${#numbers.formatDecimal(req.cashDifference, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+            </div>
+
+            <!-- Lời nhắn -->
+            <div style="font-size:13.5px;line-height:1.6;padding:12px 14px;background:#fafafa;border-radius:6px;margin-bottom:14px">
+                <i class="bi bi-chat-quote"></i> <span th:text="${req.message}">Lời nhắn</span>
+            </div>
+
+            <!-- Ghi chú thương lượng -->
+            <div th:if="${req.negotiationNote != null and !req.negotiationNote.isBlank()}"
+                 style="font-size:13.5px;line-height:1.6;padding:12px 14px;background:#fff8e1;border-radius:6px;margin-bottom:14px">
+                <i class="bi bi-chat-dots" style="color:#f5a623"></i>
+                <strong>Thương lượng:</strong> <span th:text="${req.negotiationNote}">Ghi chú</span>
+            </div>
+
+            <!-- Hành động -->
+            <div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:14px;border-top:1px solid #eee">
+                <th:block th:if="${isOwner}">
+                    <form th:action="@{'/exchange/' + ${req.id} + '/accept'}" method="post"
+                          th:if="${req.status.name() == 'PENDING' or req.status.name() == 'NEGOTIATING'}">
+                        <button type="submit" class="vm-btn vm-btn-green vm-btn-sm">
+                            <i class="bi bi-check-circle"></i> Chấp nhận
+                        </button>
+                    </form>
+                    <form th:action="@{'/exchange/' + ${req.id} + '/reject'}" method="post"
+                          th:if="${req.status.name() == 'PENDING' or req.status.name() == 'NEGOTIATING'}">
+                        <button type="submit" class="vm-btn vm-btn-gray vm-btn-sm"
+                                data-confirm="Bạn chắc chắn muốn từ chối yêu cầu này?">
+                            <i class="bi bi-x-circle"></i> Từ chối
+                        </button>
+                    </form>
+                    <form th:action="@{'/exchange/' + ${req.id} + '/shipping'}" method="post"
+                          th:if="${req.status.name() == 'ACCEPTED'}">
+                        <button type="submit" class="vm-btn vm-btn-sm">
+                            <i class="bi bi-truck"></i> Bắt đầu giao hàng
+                        </button>
+                    </form>
+                </th:block>
+
+                <form th:action="@{'/exchange/' + ${req.id} + '/complete'}" method="post"
+                      th:if="${req.status.name() == 'SHIPPING'}">
+                    <button type="submit" class="vm-btn vm-btn-green vm-btn-sm">
+                        <i class="bi bi-check2-all"></i> Xác nhận hoàn tất
+                    </button>
+                </form>
+
+                <form th:action="@{'/exchange/' + ${req.id} + '/cancel'}" method="post"
+                      th:if="${req.status.name() != 'COMPLETED' and req.status.name() != 'CANCELLED' and req.status.name() != 'REJECTED'}">
+                    <button type="submit" class="vm-btn vm-btn-gray vm-btn-sm"
+                            data-confirm="Bạn chắc chắn muốn hủy giao dịch trao đổi này?">
+                        <i class="bi bi-x-lg"></i> Hủy giao dịch
+                    </button>
+                </form>
+
+                <form th:action="@{/messages/start}" method="post">
+                    <input type="hidden" name="productId" th:value="${req.targetProduct.id}">
+                    <button type="submit" class="vm-btn vm-btn-outline vm-btn-sm">
+                        <i class="bi bi-chat-dots"></i> Nhắn tin
+                    </button>
+                </form>
+            </div>
+
+            <!-- Thương lượng -->
+            <form th:action="@{'/exchange/' + ${req.id} + '/negotiate'}" method="post"
+                  th:if="${req.status.name() == 'PENDING' or req.status.name() == 'NEGOTIATING'}"
+                  style="margin-top:18px;padding-top:16px;border-top:1px solid #eee">
+                <label class="vm-label" for="note">Nội dung thương lượng</label>
+                <textarea id="note" name="note" class="vm-input" rows="3" required
+                          placeholder="Ví dụ: Mình bù thêm 500.000đ, bạn thấy được không?"></textarea>
+                <div style="display:flex;gap:10px;align-items:flex-end;margin-top:10px;flex-wrap:wrap">
+                    <div style="flex:1;min-width:180px">
+                        <label class="vm-label" for="cashDifference">Tiền bù thêm (₫)</label>
+                        <input type="number" id="cashDifference" name="cashDifference" class="vm-input"
+                               min="0" step="1000" placeholder="0">
+                    </div>
+                    <button type="submit" class="vm-btn">
+                        <i class="bi bi-send"></i> Gửi thương lượng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Khiếu nại của tôi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: userSide('support')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-exclamation-triangle"></i> Khiếu nại của tôi</h2>
+                    <a href="/support/complaints/new" class="vm-btn vm-btn-sm">
+                        <i class="bi bi-plus-circle"></i> Gửi khiếu nại
+                    </a>
+                </div>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Tiêu đề</th>
+                                <th>Loại</th>
+                                <th>Bên bị khiếu nại</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày gửi</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(complaints)}">
+                                <td colspan="7" class="vm-empty">
+                                    <i class="bi bi-shield-check" style="font-size:32px;display:block;margin-bottom:8px;opacity:.4"></i>
+                                    Bạn chưa gửi khiếu nại nào.
+                                </td>
+                            </tr>
+                            <tr th:each="c : ${complaints}">
+                                <td>
+                                    <a th:href="@{/support/complaints/{id}(id=${c.id})}" th:text="${c.code}"
+                                       style="font-weight:700;font-family:monospace">KN</a>
+                                </td>
+                                <td style="max-width:280px">
+                                    <a th:href="@{/support/complaints/{id}(id=${c.id})}" th:text="${c.subject}"
+                                       style="font-weight:600;color:inherit">Tiêu đề</a>
+                                </td>
+                                <td>
+                                    <span class="vm-badge vm-badge-secondary"
+                                          th:text="${c.type == 'SELLER'} ? 'Người bán'
+                                                  : (${c.type == 'BUYER'} ? 'Người mua'
+                                                  : (${c.type == 'PRODUCT'} ? 'Sản phẩm'
+                                                  : (${c.type == 'PAYMENT'} ? 'Thanh toán' : 'Khác')))">Loại</span>
+                                </td>
+                                <td th:text="${c.accused != null} ? ${c.accused.fullName} : '—'">—</td>
+                                <td>
+                                    <span class="vm-badge" th:classappend="'vm-badge-' + ${c.status.css}"
+                                          th:text="${c.status.label}">Trạng thái</span>
+                                </td>
+                                <td th:text="${#temporals.format(c.createdAt, 'dd/MM/yyyy')}">Ngày</td>
+                                <td>
+                                    <a th:href="@{/support/complaints/{id}(id=${c.id})}"
+                                       class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-eye"></i></a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

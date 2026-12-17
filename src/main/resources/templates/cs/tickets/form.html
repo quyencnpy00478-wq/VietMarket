@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tạo yêu cầu hỗ trợ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('ticket-new')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-plus-circle"></i> Tạo yêu cầu hỗ trợ</h2>
+                    <a href="/cs/tickets" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Quay lại</a>
+                </div>
+
+                <div class="vm-card" style="padding:20px;max-width:760px">
+                    <form th:action="@{/cs/tickets/new}" th:object="${form}" method="post">
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Khách hàng <span style="color:#c0392b">*</span></label>
+                            <select class="vm-select" th:field="*{customerId}">
+                                <option value="">-- Chọn khách hàng --</option>
+                                <option th:each="c : ${customers}" th:value="${c.id}"
+                                        th:text="${c.fullName} + ' (' + ${c.email} + ')'">Khách</option>
+                            </select>
+                            <div class="vm-hint" th:if="${#fields.hasErrors('customerId')}"
+                                 th:errors="*{customerId}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Loại yêu cầu <span style="color:#c0392b">*</span></label>
+                            <select class="vm-select" th:field="*{categoryCode}">
+                                <option value="">-- Chọn loại --</option>
+                                <option th:each="c : ${categories}" th:value="${c.code}" th:text="${c.name}">Loại</option>
+                            </select>
+                            <div class="vm-hint" th:if="${#fields.hasErrors('categoryCode')}"
+                                 th:errors="*{categoryCode}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Tiêu đề <span style="color:#c0392b">*</span></label>
+                            <input class="vm-input" type="text" th:field="*{subject}" maxlength="200"
+                                   placeholder="Ví dụ: Chưa nhận được hàng đơn VM20261125">
+                            <div class="vm-hint" th:if="${#fields.hasErrors('subject')}"
+                                 th:errors="*{subject}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Nội dung chi tiết</label>
+                            <textarea class="vm-textarea" th:field="*{description}" rows="5" maxlength="4000"
+                                      placeholder="Mô tả vấn đề khách hàng gặp phải..."></textarea>
+                            <div class="vm-hint" th:if="${#fields.hasErrors('description')}"
+                                 th:errors="*{description}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-grid" style="grid-template-columns:1fr 1fr;gap:14px">
+                            <div class="vm-form-group">
+                                <label class="vm-label">Mã đơn hàng liên quan</label>
+                                <input class="vm-input" type="text" th:field="*{orderCode}"
+                                       placeholder="VM20261125XXXX (không bắt buộc)">
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label">Mức độ ưu tiên</label>
+                                <select class="vm-select" th:field="*{priority}">
+                                    <option th:each="p : ${priorities}" th:value="${p.name()}"
+                                            th:text="${p.label} + ' (' + ${p.slaHours} + 'h)'">BT</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div style="display:flex;gap:10px;margin-top:8px">
+                            <button class="vm-btn" type="submit"><i class="bi bi-check2"></i> Tạo yêu cầu</button>
+                            <a href="/cs/tickets" class="vm-btn vm-btn-gray">Hủy</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

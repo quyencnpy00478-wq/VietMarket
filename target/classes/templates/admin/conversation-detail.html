@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết kiểm duyệt hội thoại')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('conversations')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2>
+                        <i class="bi bi-chat-dots"></i>
+                        Hội thoại #<span th:text="${conv.id}">1</span>:
+                        <span th:text="${conv.user1.fullName} + ' ↔ ' + ${conv.user2.fullName}">A ↔ B</span>
+                    </h2>
+                    <a href="/admin/conversations" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách</a>
+                </div>
+
+                <div class="vm-card vm-empty" th:if="${messages.isEmpty()}">
+                    <i class="bi bi-chat"></i>
+                    <h3>Hội thoại chưa có tin nhắn nào</h3>
+                </div>
+
+                <div class="vm-card" th:if="${!messages.isEmpty()}" style="display:flex;flex-direction:column;gap:12px">
+                    <div th:each="m : ${messages}"
+                         style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid #f1f5f9;padding-bottom:10px">
+                        <div style="min-width:0;flex:1">
+                            <div style="font-size:12.5px;color:#64748b;margin-bottom:4px">
+                                <strong th:text="${m.sender.fullName}" style="color:#0f3460">Người gửi</strong>
+                                (<span th:text="${m.sender.email}">email</span>)
+                                • <span th:text="${#temporals.format(m.createdAt, 'dd/MM/yyyy HH:mm:ss')}">Giờ</span>
+                            </div>
+                            <div style="font-size:14px;white-space:pre-wrap;word-break:break-word" th:text="${m.content}">Nội dung</div>
+                        </div>
+                        <form th:if="${m.content != '[Tin nhắn đã bị quản trị viên ẩn]'}"
+                              th:action="@{'/admin/conversations/' + ${conv.id} + '/messages/' + ${m.id} + '/hide'}"
+                              method="post">
+                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray"
+                                    data-confirm="Ẩn nội dung tin nhắn vi phạm này?">
+                                <i class="bi bi-eye-slash"></i> Ẩn tin nhắn
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

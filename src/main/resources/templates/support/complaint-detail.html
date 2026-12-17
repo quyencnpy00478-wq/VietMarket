@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết khiếu nại')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: userSide('support')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-exclamation-triangle"></i> <span th:text="${complaint.code}">KN</span></h2>
+                    <a href="/support/complaints" class="vm-btn vm-btn-sm vm-btn-gray">
+                        <i class="bi bi-arrow-left"></i> Danh sách
+                    </a>
+                </div>
+
+                <div class="vm-card" style="padding:20px;margin-bottom:16px">
+                    <h3 style="margin:0 0 12px;font-size:19px" th:text="${complaint.subject}">Tiêu đề</h3>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+                        <span class="vm-badge" th:classappend="'vm-badge-' + ${complaint.status.css}"
+                              th:text="${complaint.status.label}">Trạng thái</span>
+                        <span class="vm-badge vm-badge-secondary" th:text="'Loại: ' + ${complaint.type}">Loại</span>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;font-size:14px;margin-bottom:16px">
+                        <div>
+                            <div style="color:#888;font-size:12px">Ngày gửi</div>
+                            <div th:text="${#temporals.format(complaint.createdAt, 'dd/MM/yyyy HH:mm')}">—</div>
+                        </div>
+                        <div>
+                            <div style="color:#888;font-size:12px">Bên bị khiếu nại</div>
+                            <div th:text="${complaint.accused != null} ? ${complaint.accused.fullName} : '—'">—</div>
+                        </div>
+                        <div>
+                            <div style="color:#888;font-size:12px">Nhân viên xử lý</div>
+                            <div th:text="${complaint.handledBy != null} ? ${complaint.handledBy.fullName} : 'Chưa phân công'">—</div>
+                        </div>
+                        <div th:if="${complaint.order != null}">
+                            <div style="color:#888;font-size:12px">Đơn hàng</div>
+                            <a th:href="@{/orders/{id}(id=${complaint.order.id})}" th:text="${complaint.order.code}"
+                               style="font-weight:600">Mã đơn</a>
+                        </div>
+                    </div>
+
+                    <div style="padding-top:16px;border-top:1px solid #eee">
+                        <div style="color:#888;font-size:12px;margin-bottom:6px">Nội dung bạn đã gửi</div>
+                        <div th:text="${complaint.description}" style="white-space:pre-wrap;line-height:1.65"></div>
+                    </div>
+                </div>
+
+                <div th:if="${complaint.accusedStatement != null}" class="vm-card" style="padding:20px;margin-bottom:16px">
+                    <h4 style="margin:0 0 8px;font-size:15px"><i class="bi bi-person-lines-fill"></i> Ý kiến của bên bị khiếu nại</h4>
+                    <div th:text="${complaint.accusedStatement}" style="white-space:pre-wrap;line-height:1.65;color:#444"></div>
+                </div>
+
+                <div th:if="${complaint.resolution != null}" class="vm-card" style="padding:20px;margin-bottom:16px;border-left:4px solid #10b981">
+                    <h4 style="margin:0 0 8px;font-size:15px"><i class="bi bi-check2-circle" style="color:#10b981"></i> Phương án xử lý</h4>
+                    <div th:text="${complaint.resolution}" style="white-space:pre-wrap;line-height:1.65"></div>
+                </div>
+
+                <div th:if="${complaint.escalatedAt != null}" class="vm-alert vm-alert-warning">
+                    <i class="bi bi-arrow-up-circle"></i>
+                    Khiếu nại đã được chuyển lên <strong>quản trị viên</strong> xử lý
+                    (<span th:text="${#temporals.format(complaint.escalatedAt, 'dd/MM/yyyy HH:mm')}">—</span>).
+                </div>
+
+                <div style="display:flex;gap:10px;margin-top:6px">
+                    <a href="/support" class="vm-btn vm-btn-gray">
+                        <i class="bi bi-life-preserver"></i> Gửi yêu cầu hỗ trợ thêm
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

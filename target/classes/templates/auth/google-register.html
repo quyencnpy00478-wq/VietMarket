@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hoàn tất đăng ký Google')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="vm-auth-wrap">
+    <section class="vm-auth-card" style="max-width:500px">
+        <div class="vm-auth-head">
+            <div class="vm-avatar" th:if="${googleAvatar != null}">
+                <img th:src="${googleAvatar}" alt="Ảnh đại diện Google" referrerpolicy="no-referrer">
+            </div>
+            <div class="vm-auth-icon" th:if="${googleAvatar == null}" aria-hidden="true">
+                <i class="bi bi-google"></i>
+            </div>
+            <div>
+                <h1>Hoàn tất đăng ký Google</h1>
+                <p class="sub">Email đã xác minh: <strong th:text="${googleEmail}"></strong></p>
+            </div>
+        </div>
+        <div class="vm-alert vm-alert-info" role="status">
+            <i class="bi bi-person-check" aria-hidden="true"></i>
+            <span>Tài khoản mới được tạo mặc định với vai trò <strong>Người mua</strong> và có thể đăng nhập ngay bằng Google.</span>
+        </div>
+        <ul class="vm-alert vm-alert-error" th:if="${googleErrors != null}" role="alert">
+            <li th:each="error : ${googleErrors}" th:text="${error}"></li>
+        </ul>
+        <form th:action="@{/register/google}" method="post">
+            <div class="vm-form-group">
+                <label class="vm-label" for="googleFullName">Họ và tên <span class="req">*</span></label>
+                <input id="googleFullName" name="fullName" class="vm-input" autocomplete="name" required
+                       minlength="2" maxlength="100" th:value="${fullName}">
+            </div>
+            <div class="vm-form-group">
+                <label class="vm-label" for="googlePhone">Số điện thoại <span class="req">*</span></label>
+                <input id="googlePhone" name="phone" type="tel" class="vm-input" autocomplete="tel" required
+                       pattern="(0|\+84)[0-9]{9,10}" placeholder="0912345678" th:value="${phone}">
+            </div>
+            <div class="vm-form-group">
+                <label class="vm-label" for="googleProvince">Tỉnh / Thành phố</label>
+                <select id="googleProvince" class="vm-select" name="province">
+                    <option value="">Chọn tỉnh hoặc thành phố</option>
+                    <option th:each="province : ${provinces}" th:value="${province}" th:text="${province}"
+                            th:selected="${province == selectedProvince}"></option>
+                </select>
+            </div>
+            <button type="submit" class="vm-btn vm-btn-block vm-btn-lg">
+                <i class="bi bi-check-circle"></i> Tạo tài khoản Người mua
+            </button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

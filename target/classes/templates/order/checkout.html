@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Thanh toán')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-credit-card"></i> Thanh toán đơn hàng</h2>
+        </div>
+
+        <form id="vmCheckoutForm" th:action="${buyNowToken == null} ? @{/checkout} : @{/checkout/buy-now/{token}(token=${buyNowToken})}"
+              method="post" th:object="${checkoutForm}">
+            <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start"
+                 class="vm-checkout-layout">
+
+                <div>
+                    <!-- Địa chỉ nhận hàng -->
+                    <div class="vm-card" style="margin-bottom:18px">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;color:#0f3460">
+                            <i class="bi bi-geo-alt"></i> Địa chỉ nhận hàng
+                        </h3>
+
+                        <div th:if="${!addresses.isEmpty()}" style="margin-bottom:16px">
+                            <label class="vm-label">Chọn từ sổ địa chỉ</label>
+                            <div style="display:flex;flex-direction:column;gap:8px">
+                                <label th:each="a : ${addresses}"
+                                       style="display:flex;gap:10px;padding:10px 12px;border:1px solid #e8e8e8;border-radius:6px;cursor:pointer;font-size:13px">
+                                    <input type="radio" name="savedAddress" th:value="${a.id}"
+                                           th:attr="data-name=${a.fullName},data-phone=${a.phone},data-province=${a.province},data-ward=${a.ward},data-detail=${a.detail}"
+                                           onchange="vmFillAddress(this)">
+                                    <span>
+                                        <strong th:text="${a.fullName}">Tên</strong> -
+                                        <span th:text="${a.phone}">SĐT</span><br>
+                                        <span style="color:#757575" th:text="${a.fullAddress()}">Địa chỉ</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="vm-form-2col">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="receiverName">Họ tên người nhận <span class="req">*</span></label>
+                                <input type="text" id="receiverName" th:field="*{receiverName}" class="vm-input"
+                                       th:classappend="${#fields.hasErrors('receiverName')} ? 'is-invalid'">
+                                <span class="vm-error" th:if="${#fields.hasErrors('receiverName')}"
+                                      th:errors="*{receiverName}"></span>
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="receiverPhone">Số điện thoại <span class="req">*</span></label>
+                                <input type="text" id="receiverPhone" th:field="*{receiverPhone}" class="vm-input"
+                                       th:classappend="${#fields.hasErrors('receiverPhone')} ? 'is-invalid'">
+                                <span class="vm-error" th:if="${#fields.hasErrors('receiverPhone')}"
+                                      th:errors="*{receiverPhone}"></span>
+                            </div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="province">Tỉnh / Thành phố <span class="req">*</span></label>
+                            <select id="province" th:field="*{province}" class="vm-select"
+                                    th:classappend="${#fields.hasErrors('province')} ? 'is-invalid'">
+                                <option value="">-- Chọn tỉnh/thành phố --</option>
+                                <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"></option>
+                            </select>
+                            <span class="vm-error" th:if="${#fields.hasErrors('province')}" th:errors="*{province}"></span>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="ward">Phường / Xã / Đặc khu <span class="req">*</span></label>
+                            <select id="ward" name="ward" class="vm-select" required data-ward-for="province" th:data-selected="*{ward}">
+                                <option value="">Chọn phường, xã hoặc đặc khu</option>
+                            </select>
+                            <span class="vm-error" th:errors="*{ward}"></span>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="address">Địa chỉ chi tiết <span class="req">*</span></label>
+                            <input type="text" id="address" th:field="*{address}" class="vm-input"
+                                   th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'"
+                                   placeholder="Số nhà, tên đường hoặc thôn/ấp">
+                            <span class="vm-error" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></span>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="note">Ghi chú cho người bán</label>
+                            <textarea id="note" th:field="*{note}" class="vm-textarea" style="min-height:70px"
+                                      placeholder="Ví dụ: giao giờ hành chính, gọi trước khi giao..."></textarea>
+                        </div>
+
+                        <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;cursor:pointer">
+                            <input type="checkbox" th:field="*{saveAddress}">
+                            <span>Lưu địa chỉ này vào sổ địa chỉ cho lần sau</span>
+                        </label>
+                    </div>
+
+                    <!-- Phương thức vận chuyển -->
+                    <div class="vm-card" style="margin-bottom:18px">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;color:#0f3460">
+                            <i class="bi bi-truck"></i> Phương thức vận chuyển
+                        </h3>
+                        <div style="display:flex;flex-direction:column;gap:10px">
+                            <label class="vm-radio-card">
+                                <input type="radio" name="shippingMethod" value="standard" checked>
+                                <span style="flex:1">
+                                    <strong>Giao hàng tiêu chuẩn</strong><br>
+                                    <span style="color:#757575;font-size:12.5px">Phí dự kiến tính theo từng người bán</span>
+                                </span>
+                                <strong style="color:#ee4d2d"
+                                        th:text="${#numbers.formatDecimal(shippingFee, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Phương thức thanh toán -->
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;color:#0f3460">
+                            <i class="bi bi-wallet2"></i> Phương thức thanh toán
+                        </h3>
+                        <div style="display:flex;flex-direction:column;gap:10px">
+                            <label class="vm-radio-card">
+                                <input type="radio" th:field="*{paymentMethod}" value="COD" checked>
+                                <i class="bi bi-cash-coin" style="font-size:20px;color:#26aa99"></i>
+                                <span><strong>Thanh toán khi nhận hàng (COD)</strong><br>
+                                    <span style="color:#757575;font-size:12.5px">Trả tiền mặt cho shipper</span></span>
+                            </label>
+                            <label class="vm-radio-card">
+                                <input type="radio" th:field="*{paymentMethod}" value="BANK">
+                                <i class="bi bi-bank" style="font-size:20px;color:#0f3460"></i>
+                                <span><strong>Chuyển khoản ngân hàng</strong><br>
+                                    <span style="color:#757575;font-size:12.5px">Mô phỏng chuyển khoản</span></span>
+                            </label>
+                            <label class="vm-radio-card">
+                                <input type="radio" th:field="*{paymentMethod}" value="MOMO">
+                                <i class="bi bi-phone" style="font-size:20px;color:#a50064"></i>
+                                <span><strong>Ví điện tử MoMo</strong><br>
+                                    <span style="color:#757575;font-size:12.5px">Mô phỏng thanh toán bằng ví</span></span>
+                            </label>
+                        </div>
+                        <div class="vm-alert vm-alert-warning" style="margin-top:14px;font-size:12.5px">
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                            <span><strong>Chế độ demo:</strong> đây là dự án học tập, không kết nối cổng thanh toán thật
+                                  và không trừ tiền của bạn.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tóm tắt đơn -->
+                <div class="vm-cart-summary">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-bag-check"></i> Đơn hàng của bạn
+                    </h3>
+
+                    <div style="max-height:260px;overflow-y:auto;margin-bottom:14px">
+                        <div th:each="item : ${items}"
+                             style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #f0f0f0">
+                            <img th:src="${item.image}" th:alt="${item.name}" class="vm-order-thumb"
+                                 style="width:52px;height:52px;border-radius:6px;border:1px solid #e4e8ee">
+                            <div style="flex:1;min-width:0">
+                                <div style="font-size:12.5px;line-height:1.35;margin-bottom:3px"
+                                     th:text="${item.name}">Tên</div>
+                                <div style="font-size:11.5px;color:#757575"
+                                     th:text="'x' + ${item.quantity}">x1</div>
+                            </div>
+                            <div style="font-size:12.5px;font-weight:600;white-space:nowrap"
+                                 th:text="${#numbers.formatDecimal(item.subtotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                        </div>
+                    </div>
+
+                    <div class="vm-summary-row">
+                        <span>Tạm tính</span>
+                        <strong th:text="${#numbers.formatDecimal(total, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                    </div>
+                    <div class="vm-summary-row">
+                        <span>Phí vận chuyển</span>
+                        <strong th:text="${#numbers.formatDecimal(shippingFee, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                    </div>
+                    <div class="vm-summary-row total">
+                        <span style="font-weight:700">Tổng cộng</span>
+                        <span class="val" th:text="${#numbers.formatDecimal(grandTotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</span>
+                    </div>
+
+                    <button type="submit" class="vm-btn vm-btn-block vm-btn-lg" style="margin-top:16px"
+                            id="vmPlaceOrderBtn">
+                        <i class="bi bi-check-circle"></i> Xác nhận đặt hàng
+                    </button>
+                    <a th:href="${buyNowToken == null} ? @{/cart} : @{/product/{id}(id=${items[0].productId})}"
+                       class="vm-btn vm-btn-gray vm-btn-block" style="margin-top:8px">
+                        <i class="bi bi-arrow-left"></i>
+                        <span th:text="${buyNowToken == null ? 'Quay lại giỏ hàng' : 'Quay lại sản phẩm'}"></span>
+                    </a>
+                </div>
+            </div>
+        </form>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+/* Điền nhanh địa chỉ từ sổ địa chỉ */
+function vmFillAddress(radio) {
+    document.getElementById('receiverName').value = radio.getAttribute('data-name') || '';
+    document.getElementById('receiverPhone').value = radio.getAttribute('data-phone') || '';
+    document.getElementById('address').value = radio.getAttribute('data-detail') || '';
+    const province = document.getElementById('province');
+    const ward = document.getElementById('ward');
+    province.value = radio.dataset.province || '';
+    ward.dataset.selected = radio.dataset.ward || '';
+    province.dispatchEvent(new Event('change'));
+}
+
+/* Chống bấm nhiều lần tạo đơn trùng */
+document.addEventListener('DOMContentLoaded', function () {
+    var form = document.getElementById('vmCheckoutForm');
+    if (form) {
+        form.addEventListener('submit', function () {
+            var btn = document.getElementById('vmPlaceOrderBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Đang xử lý...';
+            }
+        });
+    }
+});
+</script>
+<style>
+@media (max-width: 992px) {
+    .vm-checkout-layout { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 768px) {
+    .vm-form-2col { grid-template-columns: 1fr !important; }
+}
+</style>
+<script th:src="@{/js/wards.js}" th:data-url="@{/data/wards.json}" defer></script>
+</body>
+</html>

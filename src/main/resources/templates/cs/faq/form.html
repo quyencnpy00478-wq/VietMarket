@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Câu hỏi thường gặp')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('faq')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2>
+                        <i class="bi bi-question-circle"></i>
+                        <span th:text="${faqId != null ? 'Sửa câu hỏi' : 'Thêm câu hỏi'}">Thêm</span>
+                    </h2>
+                    <a href="/cs/faq" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Quay lại</a>
+                </div>
+
+                <div class="vm-card" style="padding:20px;max-width:760px">
+                    <div th:if="${faqId == null}" class="vm-hint" style="margin-bottom:16px;padding:10px;background:#e8f4fd;border-radius:6px">
+                        <i class="bi bi-info-circle"></i> Câu hỏi do nhân viên CSKH tạo sẽ ở trạng thái
+                        <strong>Đề xuất</strong> và chờ quản trị viên duyệt trước khi hiển thị công khai.
+                    </div>
+
+                    <form th:action="${faqId != null} ? @{/cs/faq/{id}/edit(id=${faqId})} : @{/cs/faq/new}"
+                          th:object="${form}" method="post">
+                        <div class="vm-form-group">
+                            <label class="vm-label">Câu hỏi <span style="color:#c0392b">*</span></label>
+                            <input class="vm-input" type="text" th:field="*{question}" maxlength="300"
+                                   placeholder="Ví dụ: Làm sao để đổi trả hàng?">
+                            <div class="vm-hint" th:if="${#fields.hasErrors('question')}" th:errors="*{question}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Câu trả lời <span style="color:#c0392b">*</span></label>
+                            <textarea class="vm-textarea" th:field="*{answer}" rows="6" maxlength="4000"
+                                      placeholder="Nội dung trả lời mẫu..."></textarea>
+                            <div class="vm-hint" th:if="${#fields.hasErrors('answer')}" th:errors="*{answer}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-grid vm-phone-stack" style="grid-template-columns:2fr 1fr;gap:14px">
+                            <div class="vm-form-group">
+                                <label class="vm-label">Nhóm</label>
+                                <input class="vm-input" type="text" th:field="*{category}" maxlength="80"
+                                       placeholder="Đơn hàng / Thanh toán / Đổi trả...">
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label">Thứ tự</label>
+                                <input class="vm-input" type="number" th:field="*{sortOrder}" min="0">
+                            </div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label style="display:flex;align-items:center;gap:8px;font-size:14px">
+                                <input type="checkbox" th:field="*{active}"> Hiển thị
+                            </label>
+                        </div>
+
+                        <div style="display:flex;gap:10px">
+                            <button class="vm-btn" type="submit"><i class="bi bi-check2"></i> Lưu</button>
+                            <a href="/cs/faq" class="vm-btn vm-btn-gray">Hủy</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

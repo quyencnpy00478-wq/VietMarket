@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!-- ============================================================
+     HEADER DÙNG CHUNG - thanh điều hướng cố định
+     ============================================================ -->
+<header th:fragment="header" class="vm-header"
+        th:attr="data-vm-work-url=${currentUser != null} ? @{/work-counts} : null"
+        th:with="badges=${@workBadges.counts()}, settings=${@marketplaceSettings.publicSettings()}">
+    <div class="vm-header-announcement" th:if="${settings.showAnnouncement()}" role="status">
+        <div class="vm-container">
+            <i class="bi bi-megaphone-fill" aria-hidden="true"></i>
+            <span th:text="${settings.announcement()}">Thông báo toàn sàn</span>
+        </div>
+    </div>
+
+    <div class="vm-container">
+        <div class="vm-header-row">
+
+            <!-- Logo -->
+            <a href="/" class="vm-logo">
+                <i class="bi bi-shop-window"></i>
+                <span>VIETMARKET<small th:text="#{nav.tagline}">Mua bán &amp; trao đổi</small></span>
+            </a>
+
+            <!-- Ô tìm kiếm lớn -->
+            <div class="vm-search">
+                <form action="/products" method="get">
+                    <input type="text" name="q" th:placeholder="#{nav.search}" placeholder="Tìm sản phẩm, thương hiệu, người bán..."
+                           th:value="${q}" autocomplete="off">
+                    <button type="submit" aria-label="Tìm kiếm"><i class="bi bi-search"></i></button>
+                </form>
+            </div>
+
+            <!-- Nút hành động -->
+            <div class="vm-header-actions">
+                <a th:href="@{/(lang='vi')}" hreflang="vi" title="Tiếng Việt" style="color:inherit">VI</a>
+                <a th:href="@{/(lang='en')}" hreflang="en" title="English" style="color:inherit">EN</a>
+                <a href="/messages" class="vm-icon-btn vm-hide-mobile" title="Tin nhắn" aria-label="Tin nhắn">
+                    <i class="bi bi-chat-dots"></i>
+                    <span th:replace="~{fragments/layout :: workBadge('messages', 'vm-badge', ${badges['messages'] ?: 0})}"></span>
+                </a>
+                <div class="vm-notif-menu vm-hide-mobile" id="vmNotifMenu" sec:authorize="isAuthenticated()"
+                     th:with="headerNotifs=${currentUser != null ? @notificationService.latestHeaderOf(currentUser.id) : T(java.util.List).of()}">
+                    <button type="button" class="vm-icon-btn vm-notif-trigger" id="vmNotifTrigger"
+                            aria-haspopup="menu" aria-expanded="false" aria-controls="vmNotifDropdown"
+                            title="Thông báo" aria-label="Thông báo">
+                        <i class="bi bi-bell" aria-hidden="true"></i>
+                        <span th:replace="~{fragments/layout :: workBadge('notifications', 'vm-badge', ${badges['notifications'] ?: 0})}"></span>
+                    </button>
+                    <div class="vm-notif-dropdown" id="vmNotifDropdown" role="menu" aria-labelledby="vmNotifTrigger">
+                        <div class="vm-notif-dropdown-card">
+                            <div class="vm-notif-dropdown-head">
+                                <strong>Thông báo</strong>
+                                <form th:action="@{/notifications/read-all}" method="post" th:if="${!#lists.isEmpty(headerNotifs)}">
+                                    <button type="submit" class="vm-notif-readall">Đánh dấu đã đọc</button>
+                                </form>
+                            </div>
+                            <div class="vm-notif-dropdown-list" id="vmNotifList"
+                                 th:attr="data-csrf-param=${_csrf != null ? _csrf.parameterName : ''}, data-csrf-token=${_csrf != null ? _csrf.token : ''}">
+                                <div class="vm-notif-empty" th:if="${#lists.isEmpty(headerNotifs)}">
+                                    <i class="bi bi-bell-slash" aria-hidden="true"></i>
+                                    <span>Chưa có thông báo nào</span>
+                                </div>
+                                <form th:each="n : ${headerNotifs}" th:action="@{/notifications/{id}/open(id=${n.id})}"
+                                      method="post" class="vm-notif-item-form">
+                                    <button type="submit" class="vm-notif-item" th:classappend="${!n.read} ? 'is-unread'" role="menuitem">
+                                        <span class="vm-notif-dot" th:if="${!n.read}" aria-hidden="true"></span>
+                                        <span class="vm-notif-item-body">
+                                            <strong th:text="${n.title}">Tiêu đề</strong>
+                                            <small th:if="${n.content != null}" th:text="${n.content}">Nội dung</small>
+                                            <span class="vm-notif-time" th:text="${#temporals.format(n.createdAt, 'dd/MM HH:mm')}">Thời gian</span>
+                                        </span>
+                                    </button>
+                                </form>
+                            </div>
+                            <div class="vm-notif-dropdown-foot">
+                                <a href="/notifications">Xem tất cả thông báo <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <a sec:authorize="!isAuthenticated()" href="/notifications" class="vm-icon-btn vm-hide-mobile" title="Thông báo" aria-label="Thông báo">
+                    <i class="bi bi-bell"></i>
+                </a>
+                <a href="/cart" class="vm-icon-btn" title="Giỏ hàng" aria-label="Giỏ hàng">
+                    <i class="bi bi-cart3"></i>
+                    <span class="vm-badge" id="vmCartBadge" th:text="${cartCount}"
+                          th:style="${cartCount > 0} ? 'display:flex' : 'display:none'">0</span>
+                </a>
+
+                <!-- Chưa đăng nhập -->
+                <th:block sec:authorize="!isAuthenticated()">
+                    <a href="/login" class="vm-btn-outline-white vm-hide-mobile" th:text="#{nav.login}">Đăng nhập</a>
+                    <a href="/register" class="vm-btn-white vm-hide-mobile">Đăng ký</a>
+                </th:block>
+
+                <!-- Đã đăng nhập -->
+                <th:block sec:authorize="isAuthenticated()">
+                    <a th:if="${currentUser != null and currentUser.seller}" href="/product/new" class="vm-btn-white vm-hide-mobile">
+                        <i class="bi bi-plus-circle"></i> Đăng bán
+                    </a>
+                    <a th:if="${currentUser != null and currentUser.role.name == 'CUSTOMER' and !currentUser.seller}" href="/seller-register" class="vm-btn-white vm-hide-mobile">
+                        <i class="bi bi-shop-window"></i> Đăng ký bán
+                    </a>
+                    <a sec:authorize="hasAnyRole('CUSTOMER_SERVICE','ADMIN')" href="/cs" class="vm-icon-btn vm-hide-mobile" title="Bàn làm việc CSKH" aria-label="Bàn làm việc CSKH">
+                        <i class="bi bi-headset"></i>
+                        <span th:replace="~{fragments/layout :: workBadge('csTotal', 'vm-badge', ${badges['csTotal'] ?: 0})}"></span>
+                    </a>
+                    <a sec:authorize="hasRole('ADMIN')" href="/admin" class="vm-icon-btn vm-hide-mobile" title="Quản trị hệ thống" aria-label="Quản trị hệ thống">
+                        <i class="bi bi-shield-check"></i>
+                        <span th:replace="~{fragments/layout :: workBadge('adminTotal', 'vm-badge', ${badges['adminTotal'] ?: 0})}"></span>
+                    </a>
+                </th:block>
+
+                <!-- Dropdown tài khoản trên icon hình người (hover desktop + tap/click mobile) -->
+                <div class="vm-account-menu" id="vmAccountMenu">
+                    <button type="button" class="vm-icon-btn vm-account-trigger" id="vmAccountTrigger"
+                            aria-haspopup="menu" aria-expanded="false" aria-controls="vmAccountDropdown"
+                            title="Tài khoản" aria-label="Menu tài khoản">
+                        <img th:if="${currentUser != null and currentUser.avatar != null}"
+                             th:src="${currentUser.avatar}" alt="" class="vm-account-trigger-avatar" referrerpolicy="no-referrer">
+                        <i th:unless="${currentUser != null and currentUser.avatar != null}" class="bi bi-person-circle" aria-hidden="true"></i>
+                    </button>
+
+                    <div class="vm-account-dropdown" id="vmAccountDropdown" role="menu" aria-labelledby="vmAccountTrigger">
+                        <div class="vm-account-dropdown-card">
+                            <!-- Khách chưa đăng nhập -->
+                            <th:block sec:authorize="!isAuthenticated()">
+                                <div class="vm-account-dropdown-head">
+                                    <strong>Tài khoản VietMarket</strong>
+                                    <small>Đăng nhập để mua bán &amp; trao đổi</small>
+                                </div>
+                                <div class="vm-account-dropdown-list">
+                                    <a href="/login" role="menuitem"><i class="bi bi-box-arrow-in-right"></i> <span th:text="#{nav.login}">Đăng nhập</span></a>
+                                    <a href="/register" role="menuitem"><i class="bi bi-person-plus"></i> Đăng ký</a>
+                                    <a th:href="@{/auth/google}" role="menuitem"><i class="bi bi-google"></i> Đăng nhập bằng Google</a>
+                                    <div class="vm-account-dropdown-sep" role="separator"></div>
+                                    <a href="/exchange" role="menuitem"><i class="bi bi-arrow-left-right"></i> Trao đổi hàng hóa</a>
+                                    <a th:href="@{/help}" role="menuitem"><i class="bi bi-life-preserver"></i> Trung tâm trợ giúp</a>
+                                </div>
+                            </th:block>
+
+                            <!-- Đã đăng nhập -->
+                            <th:block sec:authorize="isAuthenticated()">
+                                <div class="vm-account-dropdown-head" th:if="${currentUser != null}">
+                                    <strong th:text="${currentUser.fullName}">Tài khoản</strong>
+                                    <small th:text="${currentUser.email}">email@example.com</small>
+                                    <span class="vm-account-role-pill"
+                                          th:text="${currentUser.admin ? 'Quản trị viên' : (currentUser.customerService ? 'Nhân viên CSKH' : (currentUser.seller ? 'Người bán' : 'Người mua'))}">Người mua</span>
+                                </div>
+                                <div class="vm-account-dropdown-list">
+                                    <a href="/profile" role="menuitem"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
+                                    <a href="/account/status" role="menuitem"><i class="bi bi-person-vcard"></i> Thông tin tài khoản</a>
+                                    <a sec:authorize="hasRole('CUSTOMER')" href="/orders" role="menuitem">
+                                        <i class="bi bi-receipt"></i> Đơn hàng của tôi
+                                        <span th:replace="~{fragments/layout :: workBadge('buyerOrders', 'vm-side-badge', ${badges['buyerOrders'] ?: 0})}"></span>
+                                    </a>
+                                    <a sec:authorize="hasRole('CUSTOMER')" href="/favorites" role="menuitem"><i class="bi bi-heart"></i> Sản phẩm yêu thích</a>
+                                    <a href="/exchange" role="menuitem"><i class="bi bi-arrow-left-right"></i> Trao đổi hàng hóa</a>
+                                    <a th:if="${currentUser != null and currentUser.seller}" href="/seller" role="menuitem">
+                                        <i class="bi bi-shop"></i> Kênh người bán
+                                        <span th:replace="~{fragments/layout :: workBadge('sellerTotal', 'vm-side-badge', ${badges['sellerTotal'] ?: 0})}"></span>
+                                    </a>
+                                    <a th:if="${currentUser != null and currentUser.role.name == 'CUSTOMER' and !currentUser.seller}" href="/seller-register" role="menuitem">
+                                        <i class="bi bi-shop-window"></i> Đăng ký bán hàng
+                                    </a>
+                                    <a th:href="@{/help}" role="menuitem"><i class="bi bi-life-preserver"></i> Trung tâm trợ giúp</a>
+                                    <a sec:authorize="hasRole('CUSTOMER')" href="/support" role="menuitem"><i class="bi bi-ticket-detailed"></i> Yêu cầu hỗ trợ</a>
+                                    <a sec:authorize="hasAnyRole('CUSTOMER_SERVICE','ADMIN')" href="/cs" role="menuitem">
+                                        <i class="bi bi-headset"></i> Bàn làm việc CSKH
+                                        <span th:replace="~{fragments/layout :: workBadge('csTotal', 'vm-side-badge', ${badges['csTotal'] ?: 0})}"></span>
+                                    </a>
+                                    <a sec:authorize="hasRole('ADMIN')" href="/admin" role="menuitem">
+                                        <i class="bi bi-speedometer2"></i> Quản trị hệ thống
+                                        <span th:replace="~{fragments/layout :: workBadge('adminTotal', 'vm-side-badge', ${badges['adminTotal'] ?: 0})}"></span>
+                                    </a>
+                                    <div class="vm-account-dropdown-sep" role="separator"></div>
+                                    <form th:action="@{/logout}" method="post" class="vm-account-logout-form">
+                                        <button type="submit" class="vm-account-logout" role="menuitem">
+                                            <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                                        </button>
+                                    </form>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nút menu mobile -->
+                <button class="vm-mobile-toggle" id="vmMobileToggle" type="button" aria-label="Menu" aria-controls="vmMobileMenu" aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu mobile -->
+        <nav class="vm-mobile-menu" id="vmMobileMenu">
+            <a href="/"><i class="bi bi-house"></i> <span th:text="#{nav.home}">Trang chủ</span></a>
+            <a href="/products"><i class="bi bi-grid"></i> <span th:text="#{nav.products}">Sản phẩm</span></a>
+            <a href="/exchange"><i class="bi bi-arrow-left-right"></i> Trao đổi hàng hóa</a>
+            <a href="/cart"><i class="bi bi-cart3"></i> <span th:text="#{nav.cart}">Giỏ hàng</span></a>
+            <th:block sec:authorize="isAuthenticated()">
+                <a th:if="${currentUser != null and currentUser.seller}" href="/product/new"><i class="bi bi-plus-circle"></i> Đăng bán sản phẩm</a>
+                <a th:if="${currentUser != null and currentUser.seller}" href="/seller"><i class="bi bi-shop"></i> Kênh người bán <span th:replace="~{fragments/layout :: workBadge('sellerTotal', 'vm-side-badge', ${badges['sellerTotal'] ?: 0})}"></span></a>
+                <a th:if="${currentUser != null and currentUser.role.name == 'CUSTOMER' and !currentUser.seller}" href="/seller-register"><i class="bi bi-shop-window"></i> Đăng ký trở thành người bán</a>
+                <a sec:authorize="hasRole('CUSTOMER')" href="/orders"><i class="bi bi-receipt"></i> Đơn hàng của tôi <span th:replace="~{fragments/layout :: workBadge('buyerOrders', 'vm-side-badge', ${badges['buyerOrders'] ?: 0})}"></span></a>
+                <a sec:authorize="hasRole('CUSTOMER')" href="/favorites"><i class="bi bi-heart"></i> Yêu thích</a>
+                <a href="/notifications"><i class="bi bi-bell"></i> Thông báo <span th:replace="~{fragments/layout :: workBadge('notifications', 'vm-side-badge', ${badges['notifications'] ?: 0})}"></span></a>
+                <a href="/messages"><i class="bi bi-chat-dots"></i> Tin nhắn <span th:replace="~{fragments/layout :: workBadge('messages', 'vm-side-badge', ${badges['messages'] ?: 0})}"></span></a>
+                <a href="/exchange/inbox"><i class="bi bi-inbox"></i> Hộp thư trao đổi</a>
+                <a th:href="@{/help}"><i class="bi bi-life-preserver"></i> Trung tâm trợ giúp</a>
+                <a sec:authorize="hasRole('CUSTOMER')" href="/support"><i class="bi bi-ticket-detailed"></i> Yêu cầu hỗ trợ</a>
+                <a href="/profile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a>
+                <a href="/account/status"><i class="bi bi-person-vcard"></i> Thông tin tài khoản</a>
+                <a sec:authorize="hasAnyRole('CUSTOMER_SERVICE','ADMIN')" href="/cs"><i class="bi bi-headset"></i> Bàn làm việc CSKH <span th:replace="~{fragments/layout :: workBadge('csTotal', 'vm-side-badge', ${badges['csTotal'] ?: 0})}"></span></a>
+                <a sec:authorize="hasRole('ADMIN')" href="/admin"><i class="bi bi-speedometer2"></i> Quản trị <span th:replace="~{fragments/layout :: workBadge('adminTotal', 'vm-side-badge', ${badges['adminTotal'] ?: 0})}"></span></a>
+                <form th:action="@{/logout}" method="post" class="vm-mobile-logout-form">
+                    <button type="submit"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+                </form>
+            </th:block>
+            <th:block sec:authorize="!isAuthenticated()">
+                <a href="/login"><i class="bi bi-box-arrow-in-right"></i> <span th:text="#{nav.login}">Đăng nhập</span></a>
+                <a href="/register"><i class="bi bi-person-plus"></i> Đăng ký</a>
+                <a th:href="@{/auth/google}"><i class="bi bi-google"></i> Đăng nhập bằng Google</a>
+                <a th:href="@{/help}"><i class="bi bi-life-preserver"></i> Trung tâm trợ giúp</a>
+            </th:block>
+        </nav>
+    </div>
+    <nav class="vm-phone-nav" aria-label="Điều hướng nhanh">
+        <a th:href="@{/}" data-phone-section="home">
+            <i class="bi bi-house" aria-hidden="true"></i><span th:text="#{nav.home}">Trang chủ</span>
+        </a>
+        <a th:href="@{/products}" data-phone-section="products">
+            <i class="bi bi-grid" aria-hidden="true"></i><span th:text="#{nav.products}">Sản phẩm</span>
+        </a>
+        <th:block sec:authorize="isAnonymous()">
+            <a th:href="@{/exchange}">
+                <i class="bi bi-arrow-left-right" aria-hidden="true"></i><span>Trao đổi</span>
+            </a>
+            <a th:href="@{/login}">
+                <i class="bi bi-person-circle" aria-hidden="true"></i><span th:text="#{nav.login}">Đăng nhập</span>
+            </a>
+        </th:block>
+        <th:block sec:authorize="hasRole('CUSTOMER')">
+            <a th:if="${currentUser == null or !currentUser.seller}" th:href="@{/orders}">
+                <i class="bi bi-receipt" aria-hidden="true"></i><span>Đơn hàng</span>
+                <span th:replace="~{fragments/layout :: workBadge('buyerOrders', 'vm-phone-count', ${badges['buyerOrders'] ?: 0})}"></span>
+            </a>
+            <a th:if="${currentUser != null and currentUser.seller}" th:href="@{/seller}">
+                <i class="bi bi-shop" aria-hidden="true"></i><span>Kênh bán</span>
+                <span th:replace="~{fragments/layout :: workBadge('sellerTotal', 'vm-phone-count', ${badges['sellerTotal'] ?: 0})}"></span>
+            </a>
+        </th:block>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">
+            <i class="bi bi-shield-check" aria-hidden="true"></i><span th:text="#{nav.admin}">Quản trị</span>
+            <span th:replace="~{fragments/layout :: workBadge('adminTotal', 'vm-phone-count', ${badges['adminTotal'] ?: 0})}"></span>
+        </a>
+        <a sec:authorize="hasRole('CUSTOMER_SERVICE')" th:href="@{/cs}">
+            <i class="bi bi-headset" aria-hidden="true"></i><span>CSKH</span>
+            <span th:replace="~{fragments/layout :: workBadge('csTotal', 'vm-phone-count', ${badges['csTotal'] ?: 0})}"></span>
+        </a>
+        <a sec:authorize="isAuthenticated()" th:href="@{/notifications}">
+            <i class="bi bi-bell" aria-hidden="true"></i><span>Thông báo</span>
+            <span th:replace="~{fragments/layout :: workBadge('notifications', 'vm-phone-count', ${badges['notifications'] ?: 0})}"></span>
+        </a>
+    </nav>
+</header>
+
+<span th:fragment="workBadge(key, cssClass, value)" th:class="${cssClass}"
+      th:attr="data-vm-count=${key}" th:hidden="${value == 0}"
+      th:text="${value > 99 ? '99+' : value}">0</span>
+
+<!-- ============================================================
+     THANH TRÊN CÙNG (topbar) - giữ hotline, giao hàng & thông báo sàn
+     ============================================================ -->
+<div th:fragment="topbar" class="vm-topbar" th:with="settings=${@marketplaceSettings.publicSettings()}">
+    <div class="vm-container vm-topbar-row">
+        <div class="vm-topbar-info">
+            <span><i class="bi bi-geo-alt"></i> Giao hàng toàn quốc</span>
+            <span class="sep">|</span>
+            <span><i class="bi bi-telephone"></i> Hotline CSKH: <strong th:text="${settings.phone()}">1900 6868</strong></span>
+        </div>
+        <div class="vm-topbar-meta">
+            <span th:if="${!#strings.isEmpty(settings.email())}"><i class="bi bi-envelope"></i> <span th:text="${settings.email()}"></span></span>
+            <span class="sep" th:if="${!#strings.isEmpty(settings.email())}">|</span>
+            <span><i class="bi bi-clock"></i> Hỗ trợ 8:00 - 22:00 hằng ngày</span>
+        </div>
+    </div>
+    <div class="vm-market-ticker" role="region" aria-label="Thông tin VietMarket">
+        <i class="bi bi-megaphone-fill" aria-hidden="true"></i>
+        <div class="vm-market-ticker-viewport">
+            <div class="vm-market-ticker-track" id="vmMarketTickerTrack">
+                <span class="vm-market-ticker-copy">Khám phá sản phẩm từ cộng đồng VietMarket <b aria-hidden="true">•</b> Mua bán và trao đổi linh hoạt <b aria-hidden="true">•</b> Giao dịch an toàn: kiểm tra sản phẩm trước khi thanh toán <b aria-hidden="true">•</b> Cần hỗ trợ? Truy cập Trung tâm trợ giúp</span>
+            </div>
+        </div>
+        <button type="button" class="vm-market-ticker-toggle" aria-controls="vmMarketTickerTrack"
+                aria-label="Tạm dừng thông báo chạy" title="Tạm dừng thông báo chạy" hidden>
+            <i class="bi bi-pause-fill" aria-hidden="true"></i>
+        </button>
+    </div>
+</div>
+
+<!-- ============================================================
+     KHỐI THÔNG BÁO (flash message)
+     ============================================================ -->
+<div th:fragment="alerts">
+    <div class="vm-alert vm-alert-success" data-auto-hide th:if="${successMessage}">
+        <i class="bi bi-check-circle-fill"></i>
+        <span th:text="${successMessage}">Thành công</span>
+    </div>
+    <div class="vm-alert vm-alert-success" data-auto-hide th:if="${success}">
+        <i class="bi bi-check-circle-fill"></i>
+        <span th:text="${success}">Thành công</span>
+    </div>
+    <div class="vm-alert vm-alert-info" th:if="${infoMessage}">
+        <i class="bi bi-info-circle-fill"></i>
+        <span th:text="${infoMessage}">Thông tin</span>
+    </div>
+    <div class="vm-alert vm-alert-error" th:if="${errorMessage}">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span th:text="${errorMessage}">Lỗi</span>
+    </div>
+    <div class="vm-alert vm-alert-error" th:if="${error}">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span th:text="${error}">Lỗi</span>
+    </div>
+</div>
+
+<!-- ============================================================
+     FOOTER DÙNG CHUNG + BẢN ĐỒ GOOGLE MAPS
+     ============================================================ -->
+<footer th:fragment="footer" class="vm-footer" th:with="settings=${@marketplaceSettings.publicSettings()}">
+    <div class="vm-container">
+        <div class="vm-footer-grid">
+            <div class="vm-footer-brand">
+                <h4 class="vm-footer-brand-heading"><a href="/" class="vm-footer-logo">
+                    <i class="bi bi-shop-window" aria-hidden="true"></i>
+                    <span>VIETMARKET</span>
+                </a></h4>
+                <p class="vm-footer-desc">
+                    Nền tảng mua bán và trao đổi hàng hóa minh bạch, kết nối trực tiếp cộng đồng người mua và người bán trên toàn quốc.
+                </p>
+                <ul class="vm-footer-quick">
+                    <li><a th:href="@{/information/about}">Giới thiệu VietMarket</a></li>
+                    <li><a href="/products">Sản phẩm trên sàn</a></li>
+                    <li><a href="/exchange">Trao đổi hàng hóa</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>Chính sách &amp; Điều khoản</h4>
+                <ul>
+                    <li><a th:href="@{/policies}">Chính sách mua bán &amp; đổi trả</a></li>
+                    <li><a th:href="@{/information/privacy}">Chính sách bảo mật</a></li>
+                    <li><a th:href="@{/information/terms}">Điều khoản sử dụng</a></li>
+                    <li><a th:href="@{/information/disputes}">Giải quyết tranh chấp</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>Trung tâm hỗ trợ</h4>
+                <ul>
+                    <li><a th:href="@{/help}">Trung tâm trợ giúp</a></li>
+                    <li><a th:href="@{/support/new}">Gửi yêu cầu hỗ trợ</a></li>
+                    <li><a th:href="@{/information/payments}">Phương thức thanh toán</a></li>
+                    <li><a th:href="@{/information/shipping}">Thông tin vận chuyển</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h4>Thông tin liên hệ</h4>
+                <ul class="vm-footer-contact">
+                    <li>
+                        <i class="bi bi-geo-alt" aria-hidden="true"></i>
+                        <span th:text="${#strings.isEmpty(settings.contactAddress()) ? 'Địa chỉ liên hệ chưa được cấu hình' : settings.contactAddress()}">Địa chỉ</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-telephone" aria-hidden="true"></i>
+                        <span>Hotline CSKH: <strong th:text="${settings.phone()}">1900 6868</strong></span>
+                    </li>
+                    <li>
+                        <i class="bi bi-envelope" aria-hidden="true"></i>
+                        <span th:text="${#strings.isEmpty(settings.email()) ? 'Email CSKH đang cập nhật' : settings.email()}">Email</span>
+                    </li>
+                    <li>
+                        <i class="bi bi-clock" aria-hidden="true"></i>
+                        <span>8:00 - 22:00 hằng ngày</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Khu vực bản đồ Google Maps -->
+        <section class="vm-footer-map" aria-label="Bản đồ vị trí VietMarket">
+            <th:block th:if="${settings.hasMapConfigured()}">
+                <div class="vm-footer-map-head">
+                    <div>
+                        <h4><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> Vị trí VietMarket trên Google Maps</h4>
+                        <p th:if="${!#strings.isEmpty(settings.contactAddress())}" th:text="${settings.contactAddress()}"></p>
+                    </div>
+                    <div class="vm-footer-map-actions">
+                        <a class="vm-btn vm-btn-sm" th:href="${settings.directionsUrl()}" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-sign-turn-right" aria-hidden="true"></i> Xem đường đi
+                        </a>
+                        <a class="vm-btn vm-btn-sm vm-btn-outline" th:href="${settings.openMapUrl()}" target="_blank" rel="noopener noreferrer">
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Mở Google Maps
+                        </a>
+                    </div>
+                </div>
+                <div class="vm-footer-map-frame">
+                    <iframe th:src="${settings.resolvedMapEmbedUrl()}"
+                            title="Bản đồ vị trí VietMarket"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                            allowfullscreen></iframe>
+                </div>
+            </th:block>
+
+            <div class="vm-footer-map-empty" th:unless="${settings.hasMapConfigured()}">
+                <div>
+                    <i class="bi bi-map" aria-hidden="true"></i>
+                    <span>Bản đồ vị trí chưa được hiển thị do chưa cấu hình địa chỉ liên hệ hoặc đường dẫn Google Maps.</span>
+                </div>
+                <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/marketplace-settings}" class="vm-btn vm-btn-sm">
+                    <i class="bi bi-gear" aria-hidden="true"></i> Cấu hình địa chỉ &amp; bản đồ
+                </a>
+            </div>
+        </section>
+
+        <div class="vm-footer-bottom">
+            <span>© 2026 VIETMARKET - Sàn thương mại mua bán và trao đổi hàng hóa Việt Nam.</span>
+            <span>Bảo lưu mọi quyền.</span>
+        </div>
+    </div>
+</footer>
+
+<!-- ============================================================
+     THẺ SẢN PHẨM (dùng lại nhiều nơi)
+     ============================================================ -->
+<div th:fragment="productCard(p)" class="vm-product"
+     th:with="stats=${catalogStats == null ? null : catalogStats.get(p.id)}">
+    <a th:href="@{'/product/' + ${p.id}}" class="vm-product-img">
+        <img th:src="${p.mainImage}" th:alt="${p.name}" loading="lazy">
+        <span class="vm-badge-discount" th:if="${p.discountPercent > 0}"
+              th:text="'-' + ${p.discountPercent} + '%'">-20%</span>
+        <span class="vm-badge-trade"
+              th:if="${p.tradeType.name() != 'SALE'}"
+              th:text="${p.tradeType.name() == 'EXCHANGE' ? 'Trao đổi' : 'Bán / Đổi'}">Trao đổi</span>
+        <span class="vm-badge-sold" th:if="${p.status.name() == 'SOLD'}">ĐÃ BÁN</span>
+        <span class="vm-badge-sold" th:if="${p.status.name() == 'EXCHANGING'}"
+              style="background:rgba(15,52,96,.6)">ĐANG TRAO ĐỔI</span>
+    </a>
+    <div class="vm-quick-add-anchor">
+        <button type="button" class="vm-card-add" th:attr="data-quick-add=${p.id}"
+                th:if="${p.available}" th:title="${'Thêm ' + p.name + ' vào giỏ'}"
+                aria-label="Thêm vào giỏ">
+            <i class="bi bi-bag-plus"></i>
+        </button>
+    </div>
+    <div class="vm-product-body">
+        <a th:href="@{'/product/' + ${p.id}}" class="vm-product-name" th:text="${p.name}">Tên sản phẩm</a>
+        <div class="vm-price-row">
+            <span class="vm-price" th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</span>
+            <span class="vm-price-old" th:if="${p.discountPercent > 0}"
+                  th:text="${#numbers.formatDecimal(p.originalPrice, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</span>
+        </div>
+        <div class="vm-catalog-stats" th:if="${stats != null}">
+            <span th:if="${stats.reviews() > 0}">
+                <i class="bi bi-star-fill" aria-hidden="true"></i>
+                <span th:text="${#numbers.formatDecimal(stats.rating(), 1, 'NONE', 1, 'COMMA')}"></span>
+                <span class="vm-catalog-review-count" th:text="${'(' + stats.reviews() + ')'}"></span>
+            </span>
+            <span th:if="${stats.reviews() == 0}">Chưa có đánh giá</span>
+            <span th:text="${'Đã bán ' + stats.sold()}">Đã bán 0</span>
+        </div>
+        <div class="vm-product-meta">
+            <span class="vm-meta-loc"><i class="bi bi-geo-alt"></i> <span th:text="${p.province}">Tỉnh</span></span>
+            <span class="vm-meta-views"><i class="bi bi-eye"></i> <span th:text="${p.viewCount}">0</span></span>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================================
+     SIDEBAR NGƯỜI BÁN (Accordion)
+     ============================================================ -->
+<aside th:fragment="sellerSide(active)" class="vm-side" data-vm-sidebar="seller" th:with="badges=${@workBadges.counts()}">
+    <div class="vm-side-head"><i class="bi bi-shop"></i> Kênh người bán</div>
+    <button class="vm-phone-side-toggle" type="button" aria-controls="vm-seller-side-links" aria-expanded="true">
+        <span>Kênh người bán</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="vm-side-links" id="vm-seller-side-links">
+        <div class="vm-side-section" data-side-group="seller-overview">
+            <button type="button" class="vm-side-group-btn" aria-expanded="true">
+                <span>Tổng quan &amp; Cửa hàng</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/seller" th:classappend="${active == 'dashboard'} ? 'active'">
+                    <i class="bi bi-speedometer2"></i> Tổng quan
+                </a>
+                <a href="/seller/store" th:classappend="${active == 'store'} ? 'active'">
+                    <i class="bi bi-gear"></i> Thông tin cửa hàng
+                </a>
+                <a href="/seller/reviews" th:classappend="${active == 'reviews'} ? 'active'">
+                    <i class="bi bi-star"></i> Đánh giá
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="seller-products">
+            <button type="button" class="vm-side-group-btn" aria-expanded="true">
+                <span th:text="#{nav.products}">Sản phẩm</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/seller/products" th:classappend="${active == 'products'} ? 'active'">
+                    <i class="bi bi-box-seam"></i> Sản phẩm của tôi
+                </a>
+                <a href="/product/new" th:classappend="${active == 'new'} ? 'active'">
+                    <i class="bi bi-plus-circle"></i> Đăng bán mới
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="seller-orders">
+            <button type="button" class="vm-side-group-btn" aria-expanded="true">
+                <span>Đơn hàng &amp; Hỗ trợ</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/seller/orders" th:classappend="${active == 'orders'} ? 'active'">
+                    <i class="bi bi-receipt"></i> Đơn hàng
+                    <span th:replace="~{fragments/layout :: workBadge('sellerOrders', 'vm-side-badge', ${badges['sellerOrders'] ?: 0})}"></span>
+                </a>
+                <a href="/seller/exchanges" th:classappend="${active == 'exchanges'} ? 'active'">
+                    <i class="bi bi-arrow-left-right"></i> Yêu cầu trao đổi
+                    <span th:replace="~{fragments/layout :: workBadge('sellerExchanges', 'vm-side-badge', ${badges['sellerExchanges'] ?: 0})}"></span>
+                </a>
+                <a th:href="@{/help}" th:classappend="${active == 'help'} ? 'active'">
+                    <i class="bi bi-life-preserver"></i> Trợ giúp người bán
+                </a>
+            </div></div>
+        </div>
+    </div>
+</aside>
+
+<!-- ============================================================
+     SIDEBAR QUẢN TRỊ VIÊN (Accordion)
+     ============================================================ -->
+<aside th:fragment="adminSide(active)" class="vm-side" data-vm-sidebar="admin" th:with="badges=${@workBadges.counts()}">
+    <div class="vm-side-head"><i class="bi bi-speedometer2"></i> Quản trị hệ thống</div>
+    <button class="vm-phone-side-toggle" type="button" aria-controls="vm-admin-side-links" aria-expanded="true">
+        <span>Quản trị hệ thống</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="vm-side-links" id="vm-admin-side-links">
+        <div class="vm-side-section" data-side-group="admin-overview">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Tổng quan</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/admin" th:classappend="${active == 'dashboard'} ? 'active'">
+                    <i class="bi bi-graph-up"></i> Tổng quan &amp; thống kê
+                </a>
+                <a th:href="@{/admin/report}" th:classappend="${active == 'reports'} ? 'active'"><i class="bi bi-bar-chart"></i> <span th:text="#{report.title}">Báo cáo thống kê</span></a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="admin-config">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Cấu hình &amp; Chính sách</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a th:href="@{/admin/marketplace-settings}" th:classappend="${active == 'marketplace-settings'} ? 'active'">
+                    <i class="bi bi-sliders"></i> Cấu hình VietMarket
+                </a>
+                <a th:href="@{/admin/marketplace-policy}" th:classappend="${active == 'marketplace-policy'} ? 'active'">
+                    <i class="bi bi-file-earmark-text"></i> Chính sách mua bán
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="admin-users">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span class="vm-side-group-title">Người dùng &amp; Gian hàng</span>
+                <span class="vm-side-group-meta">
+                    <span th:replace="~{fragments/layout :: workBadge('adminUsersTotal', 'vm-side-badge vm-side-badge-red', ${badges['adminUsersTotal'] ?: 0})}"></span>
+                    <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+                </span>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a th:href="@{/admin/seller-applications(status='PENDING')}"
+                   th:classappend="${active == 'seller-applications' and selectedStatus == 'PENDING'} ? 'active'">
+                    <i class="bi bi-shop-window"></i> Xét duyệt đăng ký người bán
+                    <span th:replace="~{fragments/layout :: workBadge('adminApplications', 'vm-side-badge vm-side-badge-red', ${badges['adminApplications'] ?: 0})}"></span>
+                </a>
+                <a href="/admin/users" th:classappend="${active == 'users'} ? 'active'">
+                    <i class="bi bi-people"></i> Quản lý tài khoản
+                </a>
+                <a href="/admin/seller-applications"
+                   th:classappend="${active == 'seller-applications' and selectedStatus != 'PENDING'} ? 'active'">
+                    <i class="bi bi-file-earmark-person"></i> Hồ sơ người bán
+                </a>
+                <a href="/admin/stores" th:classappend="${active == 'stores'} ? 'active'">
+                    <i class="bi bi-shop"></i> Quản lý gian hàng
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="admin-support">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span class="vm-side-group-title">Chăm sóc khách hàng</span>
+                <span class="vm-side-group-meta">
+                    <span th:replace="~{fragments/layout :: workBadge('adminSupportTotal', 'vm-side-badge vm-side-badge-red', ${badges['adminSupportTotal'] ?: 0})}"></span>
+                    <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+                </span>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/admin/support/staff" th:classappend="${active == 'support-staff'} ? 'active'">
+                    <i class="bi bi-headset"></i> Nhân viên CSKH
+                </a>
+                <a href="/admin/support/tickets" th:classappend="${active == 'support-tickets'} ? 'active'">
+                    <i class="bi bi-ticket-detailed"></i> Yêu cầu chuyển cấp
+                    <span th:replace="~{fragments/layout :: workBadge('adminTickets', 'vm-side-badge vm-side-badge-red', ${badges['adminTickets'] ?: 0})}"></span>
+                </a>
+                <a href="/admin/support/complaints" th:classappend="${active == 'support-complaints'} ? 'active'">
+                    <i class="bi bi-exclamation-triangle"></i> Khiếu nại chuyển cấp
+                    <span th:replace="~{fragments/layout :: workBadge('adminComplaints', 'vm-side-badge vm-side-badge-red', ${badges['adminComplaints'] ?: 0})}"></span>
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="admin-catalog">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span class="vm-side-group-title">Danh mục &amp; Sản phẩm</span>
+                <span class="vm-side-group-meta">
+                    <span th:replace="~{fragments/layout :: workBadge('adminCatalogTotal', 'vm-side-badge vm-side-badge-red', ${badges['adminCatalogTotal'] ?: 0})}"></span>
+                    <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+                </span>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/admin/categories" th:classappend="${active == 'categories'} ? 'active'">
+                    <i class="bi bi-tags"></i> Danh mục
+                </a>
+                <a th:href="@{/admin/products(status='PENDING')}"
+                   th:classappend="${active == 'products' and selectedStatus == 'PENDING'} ? 'active'">
+                    <i class="bi bi-hourglass-split"></i> Sản phẩm chờ duyệt
+                    <span th:replace="~{fragments/layout :: workBadge('adminProducts', 'vm-side-badge vm-side-badge-red', ${badges['adminProducts'] ?: 0})}"></span>
+                </a>
+                <a href="/admin/products"
+                   th:classappend="${active == 'products' and selectedStatus != 'PENDING'} ? 'active'">
+                    <i class="bi bi-box-seam"></i> Quản lý sản phẩm
+                </a>
+                <a th:href="@{/admin/product-reports}" th:classappend="${active == 'product-reports'} ? 'active'">
+                    <i class="bi bi-flag"></i> Báo cáo sản phẩm
+                    <span th:replace="~{fragments/layout :: workBadge('adminReports', 'vm-side-badge vm-side-badge-red', ${badges['adminReports'] ?: 0})}"></span>
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="admin-transactions">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span class="vm-side-group-title">Giao dịch &amp; Hoàn tiền</span>
+                <span class="vm-side-group-meta">
+                    <span th:replace="~{fragments/layout :: workBadge('adminTransactionsTotal', 'vm-side-badge vm-side-badge-red', ${badges['adminTransactionsTotal'] ?: 0})}"></span>
+                    <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+                </span>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/admin/orders" th:classappend="${active == 'orders'} ? 'active'">
+                    <i class="bi bi-receipt"></i> Đơn hàng
+                </a>
+                <a href="/admin/exchanges" th:classappend="${active == 'exchanges'} ? 'active'">
+                    <i class="bi bi-arrow-left-right"></i> Trao đổi hàng hóa
+                </a>
+                <a href="/cs/returns/refunds" th:classappend="${active == 'refunds'} ? 'active'">
+                    <i class="bi bi-cash-coin"></i> Theo dõi hoàn tiền
+                </a>
+                <a href="/cs/faq" th:classappend="${active == 'faq'} ? 'active'">
+                    <i class="bi bi-question-circle"></i> Đề xuất câu hỏi hỗ trợ
+                    <span th:replace="~{fragments/layout :: workBadge('adminFaq', 'vm-side-badge vm-side-badge-red', ${badges['adminFaq'] ?: 0})}"></span>
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="admin-system">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Cộng đồng &amp; Hệ thống</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/admin/conversations" th:classappend="${active == 'conversations'} ? 'active'">
+                    <i class="bi bi-chat-dots"></i> Hội thoại &amp; Tin nhắn
+                </a>
+                <a href="/admin/reviews" th:classappend="${active == 'reviews'} ? 'active'">
+                    <i class="bi bi-star"></i> Đánh giá
+                </a>
+                <a href="/admin/notifications" th:classappend="${active == 'notifications'} ? 'active'">
+                    <i class="bi bi-bell"></i> Thông báo
+                </a>
+                <a href="/admin/engagement" th:classappend="${active == 'engagement'} ? 'active'">
+                    <i class="bi bi-bookmarks"></i> Yêu thích &amp; Địa chỉ
+                </a>
+                <a href="/admin/audit-logs" th:classappend="${active == 'audit-logs'} ? 'active'">
+                    <i class="bi bi-journal-text"></i> Nhật ký quản trị
+                </a>
+            </div></div>
+        </div>
+    </div>
+</aside>
+
+<!-- ============================================================
+     SIDEBAR KHÁCH HÀNG (Accordion) - dùng cho cổng tự phục vụ /support/**
+     ============================================================ -->
+<aside th:fragment="userSide(active)" class="vm-side" data-vm-sidebar="user" th:with="badges=${@workBadges.counts()}">
+    <div class="vm-side-head"><i class="bi bi-person-badge"></i> Tài khoản của tôi</div>
+    <button class="vm-phone-side-toggle" type="button" aria-controls="vm-user-side-links" aria-expanded="true">
+        <span>Tài khoản của tôi</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="vm-side-links" id="vm-user-side-links">
+        <div class="vm-side-section" data-side-group="user-shopping">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Mua hàng</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/orders" th:classappend="${active == 'orders'} ? 'active'">
+                    <i class="bi bi-receipt"></i> Đơn hàng của tôi
+                    <span th:replace="~{fragments/layout :: workBadge('buyerOrders', 'vm-side-badge', ${badges['buyerOrders'] ?: 0})}"></span>
+                </a>
+                <a href="/favorites" th:classappend="${active == 'favorites'} ? 'active'">
+                    <i class="bi bi-heart"></i> Sản phẩm yêu thích
+                </a>
+                <a href="/reviews" th:classappend="${active == 'reviews'} ? 'active'">
+                    <i class="bi bi-star"></i> Đánh giá của tôi
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="user-support">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Hỗ trợ</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a th:href="@{/help}" th:classappend="${active == 'help'} ? 'active'">
+                    <i class="bi bi-life-preserver"></i> Trung tâm trợ giúp
+                </a>
+                <a href="/support" th:classappend="${active == 'support'} ? 'active'">
+                    <i class="bi bi-ticket-detailed"></i> Yêu cầu của tôi
+                </a>
+                <a href="/support/new" th:classappend="${active == 'support-new'} ? 'active'">
+                    <i class="bi bi-plus-circle"></i> Gửi yêu cầu mới
+                </a>
+                <a href="/support/chat" th:classappend="${active == 'support-chat'} ? 'active'">
+                    <i class="bi bi-chat-dots"></i> Chat với CSKH
+                </a>
+                <a href="/support/complaints" th:classappend="${active == 'support-complaints'} ? 'active'">
+                    <i class="bi bi-exclamation-triangle"></i> Khiếu nại
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="user-account">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Tài khoản</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/profile" th:classappend="${active == 'profile'} ? 'active'">
+                    <i class="bi bi-person"></i> Hồ sơ cá nhân
+                </a>
+                <a href="/addresses" th:classappend="${active == 'addresses'} ? 'active'">
+                    <i class="bi bi-geo-alt"></i> Địa chỉ nhận hàng
+                </a>
+                <a href="/notifications" th:classappend="${active == 'notifications'} ? 'active'">
+                    <i class="bi bi-bell"></i> Thông báo
+                    <span th:replace="~{fragments/layout :: workBadge('notifications', 'vm-side-badge', ${badges['notifications'] ?: 0})}"></span>
+                </a>
+            </div></div>
+        </div>
+    </div>
+</aside>
+
+<!-- ============================================================
+     SIDEBAR CSKH (Accordion) - dùng riêng cho role CUSTOMER_SERVICE
+     ============================================================ -->
+<aside th:fragment="csSide(active)" class="vm-side" data-vm-sidebar="cs" th:with="badges=${@workBadges.counts()}">
+    <div class="vm-side-head"><i class="bi bi-headset"></i> Trung tâm hỗ trợ</div>
+    <button class="vm-phone-side-toggle" type="button" aria-controls="vm-cs-side-links" aria-expanded="true">
+        <span>Trung tâm hỗ trợ</span><i class="bi bi-chevron-down" aria-hidden="true"></i>
+    </button>
+    <div class="vm-side-links" id="vm-cs-side-links">
+        <div class="vm-side-section" data-side-group="cs-overview">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Tổng quan</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/cs" th:classappend="${active == 'dashboard'} ? 'active'">
+                    <i class="bi bi-speedometer2"></i> Tổng quan &amp; thống kê
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="cs-tickets">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Yêu cầu hỗ trợ</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/cs/tickets" th:classappend="${active == 'tickets'} ? 'active'">
+                    <i class="bi bi-ticket-detailed"></i> Danh sách ticket
+                    <span th:replace="~{fragments/layout :: workBadge('csTickets', 'vm-side-badge', ${badges['csTickets'] ?: 0})}"></span>
+                </a>
+                <a href="/cs/tickets/new" th:classappend="${active == 'ticket-new'} ? 'active'">
+                    <i class="bi bi-plus-circle"></i> Tạo yêu cầu
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="cs-customers">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Khách hàng &amp; Đơn hàng</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/cs/customers" th:classappend="${active == 'customers'} ? 'active'">
+                    <i class="bi bi-people"></i> Quản lý khách hàng
+                </a>
+                <a href="/cs/orders" th:classappend="${active == 'orders'} ? 'active'">
+                    <i class="bi bi-receipt"></i> Tra cứu đơn hàng
+                </a>
+                <a th:href="@{/cs/product-reports}" th:classappend="${active == 'product-reports'} ? 'active'">
+                    <i class="bi bi-flag"></i> Báo cáo sản phẩm
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="cs-returns">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Đổi trả &amp; Khiếu nại</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/cs/returns" th:classappend="${active == 'returns'} ? 'active'">
+                    <i class="bi bi-arrow-return-left"></i> Yêu cầu đổi trả
+                    <span th:replace="~{fragments/layout :: workBadge('csReturns', 'vm-side-badge', ${badges['csReturns'] ?: 0})}"></span>
+                </a>
+                <a href="/cs/returns/refunds" th:classappend="${active == 'refunds'} ? 'active'">
+                    <i class="bi bi-cash-coin"></i> Hoàn tiền
+                </a>
+                <a href="/cs/complaints" th:classappend="${active == 'complaints'} ? 'active'">
+                    <i class="bi bi-exclamation-triangle"></i> Khiếu nại
+                    <span th:replace="~{fragments/layout :: workBadge('csComplaints', 'vm-side-badge', ${badges['csComplaints'] ?: 0})}"></span>
+                </a>
+            </div></div>
+        </div>
+
+        <div class="vm-side-section" data-side-group="cs-help">
+            <button type="button" class="vm-side-group-btn" aria-expanded="false">
+                <span>Hỗ trợ khách</span>
+                <i class="bi bi-chevron-down vm-side-chevron" aria-hidden="true"></i>
+            </button>
+            <div class="vm-side-group-body"><div class="vm-side-group-inner">
+                <a href="/cs/chat" th:classappend="${active == 'chat'} ? 'active'">
+                    <i class="bi bi-chat-dots"></i> Chat trực tuyến
+                </a>
+                <a href="/cs/faq" th:classappend="${active == 'faq'} ? 'active'">
+                    <i class="bi bi-question-circle"></i> Quản lý FAQ
+                </a>
+            </div></div>
+        </div>
+    </div>
+</aside>
+
+<!-- ============================================================
+     HEAD CHUNG (meta + css + font)
+     ============================================================ -->
+<th:block th:fragment="head(title)">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <title th:text="${title} + ' | VIETMARKET'">VIETMARKET</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+    <link th:href="@{/css/vendor/bootstrap-icons/bootstrap-icons.min.css}" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <!-- Lớp giao diện hiện đại: nạp SAU style.css để ghi đè, giữ nguyên mọi class cũ -->
+    <link rel="stylesheet" th:href="@{/css/modern.css}">
+</th:block>
+
+<!-- ============================================================
+     SCRIPT CHUNG
+     ============================================================ -->
+<th:block th:fragment="scripts">
+    <script th:src="@{/js/main.js}"></script>
+    <script th:src="@{/js/work-badges.js}" defer></script>
+</th:block>
+
+</body>
+</html>

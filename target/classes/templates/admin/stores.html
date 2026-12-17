@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý gian hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('stores')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-shop"></i> Quản lý gian hàng (Người bán)</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' gian hàng'">0</span>
+                </div>
+
+                <form method="get" action="/admin/stores" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm tên gian hàng, chủ shop hoặc email...">
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Tìm</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${stores.isEmpty()}">
+                    <i class="bi bi-shop"></i>
+                    <h3>Chưa có gian hàng nào được duyệt</h3>
+                    <p style="color:#64748b">Khi quản trị viên duyệt hồ sơ đăng ký người bán, gian hàng sẽ xuất hiện tại đây.</p>
+                </div>
+
+                <div class="vm-card" th:if="${!stores.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Gian hàng</th>
+                                <th>Chủ gian hàng</th>
+                                <th>Địa chỉ lấy hàng</th>
+                                <th>SP / Đơn bán</th>
+                                <th>Trạng thái</th>
+                                <th class="vm-table-col-actions">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="s : ${stores}">
+                                <td><strong th:text="${s.displayStoreName}">Gian hàng</strong></td>
+                                <td>
+                                    <div th:text="${s.fullName}">Họ tên</div>
+                                    <div style="font-size:12px;color:#64748b" th:text="${s.email}">email</div>
+                                </td>
+                                <td style="font-size:12.5px" th:text="${s.businessAddress ?: (s.province ?: 'Chưa cập nhật')}">Địa chỉ</td>
+                                <td th:text="${productCounts[s.id]} + ' SP / ' + ${orderCounts[s.id]} + ' đơn'">0 / 0</td>
+                                <td>
+                                    <span class="vm-tag" th:classappend="${s.enabled} ? 'vm-tag-available' : 'vm-tag-cancelled'"
+                                          th:text="${s.enabled} ? 'Hoạt động' : 'Đã khóa'">Hoạt động</span>
+                                </td>
+                                <td class="vm-table-col-actions">
+                                    <div class="vm-table-actions">
+                                        <a th:href="@{'/admin/users/' + ${s.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Quản lý</a>
+                                        <form th:action="@{'/admin/users/' + ${s.id} + '/toggle'}" method="post">
+                                            <input type="hidden" name="redirectTo" value="/admin/stores">
+                                            <button type="submit" class="vm-btn vm-btn-sm"
+                                                    th:classappend="${s.enabled} ? 'vm-btn-gray' : 'vm-btn-green'"
+                                                    th:attr="data-confirm=${s.enabled} ? 'Khóa gian hàng này?' : 'Mở khóa gian hàng này?'">
+                                                <span th:text="${s.enabled} ? 'Khóa' : 'Mở khóa'">Khóa</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tin nhắn')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section vm-chat-section">
+        <div class="vm-chat-layout"
+             th:classappend="${activeConversation != null} ? 'is-chat-open' : 'is-list-open'"
+             th:attr="data-active-conv=${activeConversation != null ? activeConversation.id : ''}">
+
+            <!-- Cột trái: Danh sách hội thoại -->
+            <aside class="vm-chat-side">
+                <div class="vm-chat-side-head">
+                    <div style="display:flex;align-items:center;gap:8px">
+                        <i class="bi bi-chat-square-text"></i>
+                        <span>Hội thoại</span>
+                        <span class="vm-conv-total" th:text="'(' + ${conversations.size()} + ')'">(0)</span>
+                    </div>
+                    <span class="vm-chat-total-unread" id="chatTotalUnreadBadge"
+                          th:if="${unreadMessages > 0}" th:text="${unreadMessages} + ' mới'"></span>
+                </div>
+
+                <div class="vm-chat-search-box" th:if="${!conversations.isEmpty()}">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="convFilterInput" placeholder="Tìm theo tên hoặc gian hàng..."
+                           aria-label="Tìm hội thoại">
+                </div>
+
+                <div th:if="${conversations.isEmpty()}" class="vm-empty" style="padding:36px 16px">
+                    <i class="bi bi-chat-square"></i>
+                    <p style="margin:8px 0 12px">Chưa có cuộc trò chuyện nào.</p>
+                    <a href="/products" class="vm-btn vm-btn-sm"><i class="bi bi-bag"></i> Khám phá sản phẩm</a>
+                </div>
+
+                <div class="vm-conv-list" id="convListContainer">
+                    <a th:each="c : ${conversations}"
+                       th:href="@{'/messages/' + ${c.id}}"
+                       th:attr="data-conv-id=${c.id},data-search=${c.otherUser(me.id).displayStoreName + ' ' + c.otherUser(me.id).fullName}"
+                       class="vm-conv"
+                       th:classappend="${activeConversation != null and activeConversation.id == c.id} ? 'active' : (${unreadMap[c.id] != null and unreadMap[c.id] > 0} ? 'has-unread' : '')">
+                        <div class="vm-avatar">
+                            <img th:if="${c.otherUser(me.id).avatar != null}" th:src="${c.otherUser(me.id).avatar}" alt="">
+                            <span th:unless="${c.otherUser(me.id).avatar != null}"
+                                  th:text="${#strings.substring(c.otherUser(me.id).displayStoreName, 0, 1)}">A</span>
+                        </div>
+                        <div class="vm-conv-body">
+                            <div class="vm-conv-top">
+                                <span class="vm-conv-name" th:text="${c.otherUser(me.id).displayStoreName}">Tên</span>
+                                <span class="vm-conv-time" th:text="${lastTimes[c.id]}">12:00</span>
+                            </div>
+                            <div class="vm-conv-bottom">
+                                <span class="vm-conv-last" th:text="${lastMessages[c.id]}">Tin nhắn gần nhất</span>
+                                <span class="vm-conv-unread"
+                                      th:style="${unreadMap[c.id] != null and unreadMap[c.id] > 0} ? 'display:inline-flex' : 'display:none'"
+                                      th:text="${unreadMap[c.id]}">0</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </aside>
+
+            <!-- Cột phải: Khung trò chuyện -->
+            <div class="vm-chat-main">
+                <th:block th:if="${activeConversation != null}">
+                    <div class="vm-chat-head">
+                        <a href="/messages" class="vm-chat-back-btn" title="Quay lại danh sách hội thoại"
+                           aria-label="Quay lại danh sách">
+                            <i class="bi bi-arrow-left"></i>
+                        </a>
+                        <div class="vm-avatar sm">
+                            <img th:if="${other.avatar != null}" th:src="${other.avatar}" alt="">
+                            <span th:unless="${other.avatar != null}"
+                                  th:text="${#strings.substring(other.displayStoreName, 0, 1)}">A</span>
+                        </div>
+                        <div style="flex:1;min-width:0">
+                            <div class="vm-chat-peer-name" th:text="${other.displayStoreName}">Tên gian hàng</div>
+                            <div class="vm-chat-peer-meta">
+                                <span th:if="${other.seller}" class="vm-peer-badge">Người bán</span>
+                                <span th:unless="${other.seller}" class="vm-peer-badge buyer">Người mua</span>
+                                <span th:if="${other.province != null}">
+                                    <i class="bi bi-geo-alt"></i> <span th:text="${other.province}">Tỉnh</span>
+                                </span>
+                            </div>
+                        </div>
+                        <a th:if="${activeConversation.product != null}"
+                           th:href="@{'/product/' + ${activeConversation.product.id}}"
+                           class="vm-chat-product-chip">
+                            <img th:src="${activeConversation.product.mainImage}" alt=""
+                                 onerror="this.src='/images/no-image.svg'">
+                            <div class="vm-chat-product-info">
+                                <span class="prod-title" th:text="${activeConversation.product.name}">Sản phẩm</span>
+                                <span class="prod-price"
+                                      th:text="${#numbers.formatInteger(activeConversation.product.price, 0, 'POINT')} + ' đ'">0 đ</span>
+                            </div>
+                        </a>
+                    </div>
+
+                    <div class="vm-chat-body-wrap">
+                        <div class="vm-chat-body" id="vmChatBody">
+                            <div th:if="${messages.isEmpty()}" class="vm-chat-empty-thread" id="emptyThreadHint">
+                                <i class="bi bi-chat-heart"></i>
+                                <p>Hãy gửi lời chào đầu tiên để bắt đầu trao đổi.</p>
+                            </div>
+
+                            <th:block th:each="m, st : ${messages}">
+                                <!-- Mốc ngày -->
+                                <div class="vm-chat-date-sep"
+                                     th:attr="data-date=${m.createdAt.toLocalDate().toString()}"
+                                     th:if="${st.index == 0 or !m.createdAt.toLocalDate().equals(messages[st.index - 1].createdAt.toLocalDate())}">
+                                    <span th:text="${#temporals.format(m.createdAt, 'dd/MM/yyyy')}"></span>
+                                </div>
+
+                                <div class="vm-msg"
+                                     th:attr="data-msg-id=${m.id}"
+                                     th:classappend="${m.sender.id == me.id} ? 'mine'">
+                                    <div class="vm-avatar sm" th:if="${m.sender.id != me.id}">
+                                        <img th:if="${m.sender.avatar != null}" th:src="${m.sender.avatar}" alt="">
+                                        <span th:unless="${m.sender.avatar != null}"
+                                              th:text="${#strings.substring(m.sender.displayStoreName, 0, 1)}">A</span>
+                                    </div>
+                                    <div class="vm-msg-col">
+                                        <div class="vm-msg-bubble" th:text="${m.content}">Nội dung</div>
+                                        <div class="vm-msg-time"
+                                             th:text="${#temporals.format(m.createdAt, 'HH:mm')}">12:00</div>
+                                    </div>
+                                </div>
+                            </th:block>
+                        </div>
+
+                        <!-- Nút nổi khi đang đọc tin cũ và có tin nhắn mới đến -->
+                        <button type="button" id="newMsgJumpBtn" class="vm-new-msg-pill" style="display:none">
+                            <i class="bi bi-arrow-down-circle"></i> Có tin nhắn mới
+                        </button>
+                    </div>
+
+                    <!-- Lỗi gửi tin (giữ nguyên nội dung bản nháp và cho phép thử lại) -->
+                    <div id="chatSendErrorBar" class="vm-chat-error-bar" style="display:none">
+                        <span id="chatSendErrorText">Không thể gửi tin nhắn.</span>
+                        <button type="button" id="chatRetryBtn" class="vm-btn vm-btn-sm vm-btn-outline">
+                            <i class="bi bi-arrow-clockwise"></i> Thử lại
+                        </button>
+                    </div>
+
+                    <form th:action="@{'/messages/' + ${activeConversation.id} + '/send'}"
+                          method="post" class="vm-chat-input" id="chatComposerForm">
+                        <textarea name="content" id="chatMessageInput" class="vm-chat-textarea"
+                                  rows="1" placeholder="Nhập tin nhắn (Enter để gửi, Shift+Enter xuống dòng)..."
+                                  autocomplete="off" maxlength="2000"></textarea>
+                        <button type="submit" id="chatSendBtn" class="vm-btn vm-chat-send-btn">
+                            <i class="bi bi-send"></i>
+                            <span class="send-label">Gửi</span>
+                        </button>
+                    </form>
+                </th:block>
+
+                <div th:if="${activeConversation == null}" class="vm-empty" style="margin:auto;padding:40px 20px">
+                    <i class="bi bi-chat-dots"></i>
+                    <h3>Chọn một hội thoại để bắt đầu</h3>
+                    <p>Trao đổi trực tiếp với người bán về tình trạng sản phẩm, giá cả và giao nhận.</p>
+                    <a href="/products" class="vm-btn"><i class="bi bi-grid"></i> Xem sản phẩm</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script th:inline="javascript">
+    (function () {
+        const activeConvId = /*[[${activeConversation != null ? activeConversation.id : null}]]*/ null;
+        const otherInitial = /*[[${other != null ? #strings.substring(other.displayStoreName, 0, 1) : 'U'}]]*/ 'U';
+        const otherAvatar = /*[[${other != null ? other.avatar : null}]]*/ null;
+
+        const filterInput = document.getElementById('convFilterInput');
+        if (filterInput) {
+            filterInput.addEventListener('input', function () {
+                const q = this.value.trim().toLowerCase();
+                document.querySelectorAll('#convListContainer .vm-conv').forEach(el => {
+                    const txt = (el.dataset.search || '').toLowerCase();
+                    el.style.display = !q || txt.includes(q) ? '' : 'none';
+                });
+            });
+        }
+
+        function updateSidebar(conversations, totalUnread) {
+            if (!Array.isArray(conversations)) return;
+            conversations.forEach(item => {
+                const convEl = document.querySelector('.vm-conv[data-conv-id="' + item.id + '"]');
+                if (!convEl) return;
+                const lastEl = convEl.querySelector('.vm-conv-last');
+                const timeEl = convEl.querySelector('.vm-conv-time');
+                const badgeEl = convEl.querySelector('.vm-conv-unread');
+                if (lastEl) lastEl.textContent = item.lastMessage || 'Chưa có tin nhắn';
+                if (timeEl) timeEl.textContent = item.lastTime || '';
+                if (badgeEl) {
+                    if (item.unread && item.unread > 0) {
+                        badgeEl.textContent = item.unread;
+                        badgeEl.style.display = 'inline-flex';
+                        convEl.classList.add('has-unread');
+                    } else {
+                        badgeEl.style.display = 'none';
+                        convEl.classList.remove('has-unread');
+                    }
+                }
+            });
+            const headerMsgLink = document.querySelector('a[href="/messages"] .vm-badge');
+            if (headerMsgLink && typeof totalUnread === 'number') {
+                if (totalUnread > 0) {
+                    headerMsgLink.textContent = totalUnread;
+                    headerMsgLink.style.display = '';
+                } else {
+                    headerMsgLink.style.display = 'none';
+                }
+            }
+        }
+
+        if (!activeConvId) {
+            // Polling nhẹ ở màn hình danh sách hội thoại
+            setInterval(function () {
+                fetch('/messages/conversations-poll', { headers: { 'Accept': 'application/json' } })
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (data && data.ok) updateSidebar(data.conversations, data.totalUnread);
+                    })
+                    .catch(() => {});
+            }, 4000);
+            return;
+        }
+
+        const chatBody = document.getElementById('vmChatBody');
+        const form = document.getElementById('chatComposerForm');
+        const input = document.getElementById('chatMessageInput');
+        const sendBtn = document.getElementById('chatSendBtn');
+        const newMsgJumpBtn = document.getElementById('newMsgJumpBtn');
+        const errorBar = document.getElementById('chatSendErrorBar');
+        const errorText = document.getElementById('chatSendErrorText');
+        const retryBtn = document.getElementById('chatRetryBtn');
+
+        let isSending = false;
+        let lastFailedText = '';
+        let lastMsgId = 0;
+
+        // Lấy ID tin nhắn cuối đang có trên DOM
+        document.querySelectorAll('#vmChatBody .vm-msg[data-msg-id]').forEach(el => {
+            const id = parseInt(el.dataset.msgId, 10);
+            if (!isNaN(id) && id > lastMsgId) lastMsgId = id;
+        });
+
+        function scrollToBottom(smooth) {
+            if (!chatBody) return;
+            chatBody.scrollTo({
+                top: chatBody.scrollHeight,
+                behavior: smooth ? 'smooth' : 'auto'
+            });
+            if (newMsgJumpBtn) newMsgJumpBtn.style.display = 'none';
+        }
+
+        function isNearBottom() {
+            if (!chatBody) return true;
+            return (chatBody.scrollHeight - chatBody.scrollTop - chatBody.clientHeight) < 110;
+        }
+
+        // Mở hội thoại luôn cuộn tới tin mới nhất
+        scrollToBottom(false);
+
+        if (chatBody) {
+            chatBody.addEventListener('scroll', function () {
+                if (isNearBottom() && newMsgJumpBtn) {
+                    newMsgJumpBtn.style.display = 'none';
+                }
+            });
+        }
+
+        if (newMsgJumpBtn) {
+            newMsgJumpBtn.addEventListener('click', function () {
+                scrollToBottom(true);
+            });
+        }
+
+        function autoResizeInput() {
+            if (!input) return;
+            input.style.height = 'auto';
+            input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+        }
+        if (input) {
+            input.addEventListener('input', autoResizeInput);
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    form.dispatchEvent(new Event('submit', { cancelable: true }));
+                }
+            });
+        }
+
+        function appendDateSeparatorIfNeeded(isoDate, dateLabel) {
+            if (!chatBody || !isoDate) return;
+            const seps = chatBody.querySelectorAll('.vm-chat-date-sep');
+            const lastSep = seps.length ? seps[seps.length - 1] : null;
+            if (!lastSep || lastSep.dataset.date !== isoDate) {
+                const sep = document.createElement('div');
+                sep.className = 'vm-chat-date-sep';
+                sep.dataset.date = isoDate;
+                const span = document.createElement('span');
+                span.textContent = dateLabel || isoDate;
+                sep.appendChild(span);
+                chatBody.appendChild(sep);
+            }
+        }
+
+        function appendMessageDom(msg) {
+            if (!chatBody || !msg || !msg.id) return;
+            if (chatBody.querySelector('.vm-msg[data-msg-id="' + msg.id + '"]')) return;
+
+            const hint = document.getElementById('emptyThreadHint');
+            if (hint) hint.remove();
+
+            appendDateSeparatorIfNeeded(msg.isoDate, msg.dateLabel);
+
+            const wrap = document.createElement('div');
+            wrap.className = 'vm-msg vm-msg-enter' + (msg.mine ? ' mine' : '');
+            wrap.dataset.msgId = msg.id;
+
+            if (!msg.mine) {
+                const av = document.createElement('div');
+                av.className = 'vm-avatar sm';
+                if (otherAvatar) {
+                    const img = document.createElement('img');
+                    img.src = otherAvatar;
+                    img.alt = '';
+                    av.appendChild(img);
+                } else {
+                    const sp = document.createElement('span');
+                    sp.textContent = otherInitial;
+                    av.appendChild(sp);
+                }
+                wrap.appendChild(av);
+            }
+
+            const col = document.createElement('div');
+            col.className = 'vm-msg-col';
+
+            const bubble = document.createElement('div');
+            bubble.className = 'vm-msg-bubble';
+            bubble.textContent = msg.content;
+
+            const time = document.createElement('div');
+            time.className = 'vm-msg-time';
+            time.textContent = msg.timeLabel || '';
+
+            col.appendChild(bubble);
+            col.appendChild(time);
+            wrap.appendChild(col);
+            chatBody.appendChild(wrap);
+
+            if (msg.id > lastMsgId) lastMsgId = msg.id;
+        }
+
+        function setSendingState(sending) {
+            isSending = sending;
+            sendBtn.disabled = sending;
+            if (sending) {
+                sendBtn.innerHTML = '<span class="vm-spinner"></span> <span class="send-label">Đang gửi...</span>';
+            } else {
+                sendBtn.innerHTML = '<i class="bi bi-send"></i> <span class="send-label">Gửi</span>';
+            }
+        }
+
+        function showError(message, draft) {
+            lastFailedText = draft;
+            if (input && !input.value) input.value = draft;
+            autoResizeInput();
+            if (errorBar && errorText) {
+                errorText.textContent = message || 'Không thể gửi tin nhắn. Vui lòng thử lại.';
+                errorBar.style.display = 'flex';
+            }
+        }
+
+        function hideError() {
+            if (errorBar) errorBar.style.display = 'none';
+        }
+
+        function sendMessage(text) {
+            const trimmed = (text || '').trim();
+            if (!trimmed || isSending) return;
+
+            hideError();
+            setSendingState(true);
+
+            const body = new URLSearchParams();
+            body.append('content', trimmed);
+
+            fetch('/messages/' + activeConvId + '/send-ajax', {
+                method: 'POST',
+                headers: window.vietmarketCsrfHeaders({
+                    'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+                    'Accept': 'application/json'
+                }),
+                body: body.toString()
+            })
+            .then(async res => {
+                const data = await res.json().catch(() => ({ ok: false, message: 'Phản hồi máy chủ không hợp lệ.' }));
+                if (!res.ok || !data.ok) {
+                    throw new Error(data.message || 'Gửi tin nhắn thất bại.');
+                }
+                appendMessageDom(data);
+                input.value = '';
+                autoResizeInput();
+                lastFailedText = '';
+                scrollToBottom(true);
+                pollMessages();
+            })
+            .catch(err => {
+                showError(err.message || 'Mất kết nối, nội dung đã được giữ lại.', trimmed);
+            })
+            .finally(() => {
+                setSendingState(false);
+                input.focus();
+            });
+        }
+
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                sendMessage(input.value);
+            });
+        }
+
+        if (retryBtn) {
+            retryBtn.addEventListener('click', function () {
+                const text = input.value.trim() ? input.value : lastFailedText;
+                sendMessage(text);
+            });
+        }
+
+        function pollMessages() {
+            fetch('/messages/' + activeConvId + '/poll?afterId=' + lastMsgId + '&markRead=true', {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(r => r.ok ? r.json() : null)
+            .then(data => {
+                if (!data || !data.ok) return;
+                if (Array.isArray(data.messages) && data.messages.length > 0) {
+                    const wasAtBottom = isNearBottom();
+                    data.messages.forEach(appendMessageDom);
+                    if (wasAtBottom) {
+                        scrollToBottom(true);
+                    } else if (newMsgJumpBtn) {
+                        newMsgJumpBtn.style.display = 'inline-flex';
+                    }
+                }
+                updateSidebar(data.conversations, data.totalUnread);
+            })
+            .catch(() => {});
+        }
+
+        setInterval(pollMessages, 2500);
+    })();
+</script>
+</body>
+</html>

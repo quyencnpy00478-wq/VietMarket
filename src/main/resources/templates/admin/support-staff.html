@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý nhân viên CSKH')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('support-staff')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-headset"></i> Nhân viên chăm sóc khách hàng</h2>
+                    <div class="vm-page-actions">
+                        <a class="vm-btn vm-btn-sm vm-btn-outline" th:href="@{/admin/exports/support.csv}">
+                            <i class="bi bi-download"></i> Xuất báo cáo CSV
+                        </a>
+                        <a class="vm-btn vm-btn-sm" th:href="@{/admin/support/staff/new}">
+                            <i class="bi bi-person-plus"></i> Tạo tài khoản CSKH
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Chỉ số chất lượng CSKH -->
+                <div class="vm-stats-grid" style="margin-bottom:18px">
+                    <div class="vm-stat">
+                        <div class="vm-stat-icon vm-stat-blue"><i class="bi bi-people"></i></div>
+                        <div>
+                            <div class="vm-stat-value" th:text="${#lists.size(staffList)}">0</div>
+                            <div class="vm-stat-label">Nhân viên CSKH</div>
+                        </div>
+                    </div>
+                    <div class="vm-stat">
+                        <div class="vm-stat-icon vm-stat-orange"><i class="bi bi-ticket"></i></div>
+                        <div>
+                            <div class="vm-stat-value" th:text="${openTickets}">0</div>
+                            <div class="vm-stat-label">Yêu cầu đang mở</div>
+                        </div>
+                    </div>
+                    <div class="vm-stat">
+                        <div class="vm-stat-icon vm-stat-red"><i class="bi bi-arrow-up-circle"></i></div>
+                        <div>
+                            <div class="vm-stat-value" th:text="${escalatedTickets + escalatedComplaints}">0</div>
+                            <div class="vm-stat-label">Chờ Admin xử lý</div>
+                        </div>
+                    </div>
+                    <div class="vm-stat">
+                        <div class="vm-stat-icon vm-stat-green"><i class="bi bi-star-fill"></i></div>
+                        <div>
+                            <div class="vm-stat-value"
+                                 th:text="${avgSatisfaction != null} ? ${#numbers.formatDecimal(avgSatisfaction, 1, 2)} : '—'">—</div>
+                            <div class="vm-stat-label">Điểm hài lòng TB (<span th:text="${ratedCount}">0</span> lượt)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Phân bố điểm hài lòng -->
+                <div class="vm-card" style="padding:20px;margin-bottom:18px">
+                    <h4 style="margin:0 0 14px;font-size:15px"><i class="bi bi-bar-chart"></i> Phân bố điểm đánh giá CSKH</h4>
+                    <div th:each="row : ${satisfactionDist}" style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+                        <span style="width:52px;font-size:13px;color:#666"
+                              th:text="${row[0]} + ' sao'">5 sao</span>
+                        <div style="flex:1;height:10px;background:#f1f5f9;border-radius:6px;overflow:hidden">
+                            <div style="height:100%;background:#f59e0b;border-radius:6px"
+                                 th:styleappend="'width:' + (${row[1]} * 100 / ${ratedCount == 0 ? 1 : ratedCount}) + '%'"></div>
+                        </div>
+                        <strong style="width:36px;text-align:right;font-size:13px" th:text="${row[1]}">0</strong>
+                    </div>
+                    <div th:if="${#lists.isEmpty(satisfactionDist)}" class="vm-empty" style="padding:16px">
+                        Chưa có lượt đánh giá nào.
+                    </div>
+                </div>
+
+                <!-- Danh sách nhân viên -->
+                <div class="vm-card" style="padding:0;margin-bottom:18px">
+                    <div class="vm-section-title" style="padding:16px 20px;margin:0;border-bottom:1px solid var(--vm-gray-border)">
+                        <strong style="font-size:15px">Đội ngũ CSKH hiện tại</strong>
+                        <div class="vm-page-actions">
+                            <a th:href="@{/admin/users}" class="vm-btn vm-btn-sm vm-btn-gray">
+                                <i class="bi bi-people"></i> Quản lý người dùng
+                            </a>
+                        </div>
+                    </div>
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Nhân viên</th>
+                                <th>Email</th>
+                                <th>Đang phụ trách</th>
+                                <th>Đã xử lý</th>
+                                <th>Điểm TB</th>
+                                <th class="vm-table-col-actions">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(staffList)}">
+                                <td colspan="6" class="vm-empty">Chưa có nhân viên CSKH nào.</td>
+                            </tr>
+                            <tr th:each="u : ${staffList}" th:with="metrics=${staffMetrics == null ? null : staffMetrics[u.id]}">
+                                <td style="font-weight:600" th:text="${u.fullName}">Tên</td>
+                                <td th:text="${u.email}">email</td>
+                                <td th:text="${metrics == null ? 0 : metrics.open()}">0</td>
+                                <td th:text="${metrics == null ? 0 : metrics.resolved()}">0</td>
+                                <td th:text="${metrics == null or metrics.rating() == null ? '—' :
+                                    #numbers.formatDecimal(metrics.rating(), 1, 2) + '/5 (' + metrics.ratings() + ')'}">—</td>
+                                <td class="vm-table-col-actions">
+                                    <div class="vm-table-actions">
+                                        <form th:action="@{/admin/support/staff/{id}/revoke(id=${u.id})}" method="post"
+                                              onsubmit="return confirm('Thu hồi quyền CSKH của người này?')">
+                                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-ghost-danger">Thu hồi quyền</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Cấp quyền mới -->
+                <div class="vm-card" style="padding:20px">
+                    <h4 style="margin:0 0 6px;font-size:15px"><i class="bi bi-person-plus"></i> Cấp quyền nhân viên CSKH</h4>
+                    <p style="margin:0 0 14px;font-size:13px;color:var(--vm-text-muted)">
+                        Nhập email người dùng để cấp quyền. Nhân viên CSKH chỉ xử lý yêu cầu/khiếu nại và
+                        xem thông tin đơn hàng cần thiết — <strong>không</strong> có quyền quản trị hệ thống.
+                    </p>
+                    <form th:action="@{/admin/support/staff/search}" method="get"
+                          style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+                        <input class="vm-input" type="text" name="q" th:value="${q}"
+                               placeholder="Tìm theo email hoặc tên..." style="flex:1;min-width:220px">
+                        <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Tìm</button>
+                    </form>
+
+                    <div th:if="${found != null and !#lists.isEmpty(found)}" class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr><th>Tài khoản</th><th>Email</th><th>Vai trò hiện tại</th><th class="vm-table-col-actions">Thao tác</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="u : ${found}">
+                                <td style="font-weight:600" th:text="${u.fullName}">Tên</td>
+                                <td th:text="${u.email}">email</td>
+                                <td>
+                                    <span class="vm-tag vm-tag-confirmed"
+                                          th:text="${u.role != null} ? ${u.role.name} : '—'">ROLE</span>
+                                </td>
+                                <td class="vm-table-col-actions">
+                                    <div class="vm-table-actions">
+                                        <form th:action="@{/admin/support/staff/{id}/grant(id=${u.id})}" method="post"
+                                              th:if="${u.role == null or u.role.name != 'CUSTOMER_SERVICE'}">
+                                            <button type="submit" class="vm-btn vm-btn-sm">Cấp quyền CSKH</button>
+                                        </form>
+                                        <span th:if="${u.role != null and u.role.name == 'CUSTOMER_SERVICE'}"
+                                              class="vm-tag vm-tag-completed">Đã là CSKH</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="vm-page-actions" style="margin-top:16px">
+                    <a href="/admin/support/tickets" class="vm-btn vm-btn-gray">
+                        <i class="bi bi-ticket-detailed"></i> Yêu cầu chuyển cấp
+                        <span th:if="${escalatedTickets != null and escalatedTickets > 0}" class="vm-side-badge"
+                              th:text="${escalatedTickets}">0</span>
+                    </a>
+                    <a href="/admin/support/complaints" class="vm-btn vm-btn-gray">
+                        <i class="bi bi-exclamation-triangle"></i> Khiếu nại chuyển cấp
+                        <span th:if="${escalatedComplaints != null and escalatedComplaints > 0}" class="vm-side-badge"
+                              th:text="${escalatedComplaints}">0</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

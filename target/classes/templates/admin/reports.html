@@ -1,0 +1,32 @@
+<!DOCTYPE html><html xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<head th:replace="~{fragments/layout :: head('Báo cáo thống kê')}"></head><body>
+<div th:replace="~{fragments/layout :: topbar}"></div><header th:replace="~{fragments/layout :: header}"></header>
+<main class="vm-container"><section class="vm-section"><div class="vm-dash"><aside th:replace="~{fragments/layout :: adminSide('reports')}"></aside><div>
+<h1 th:text="#{report.title}">Báo cáo thống kê</h1><p th:text="#{report.note}"></p>
+<h2 th:text="#{report.categories}"></h2><div style="overflow-x:auto"><table class="vm-table" style="width:100%"><thead><tr><th th:text="#{report.category}"></th><th th:text="#{report.revenue}"></th><th th:text="#{report.orders}"></th><th th:text="#{report.max}"></th><th th:text="#{report.min}"></th><th th:text="#{report.avg}"></th></tr></thead><tbody>
+<tr th:if="${categories.isEmpty()}"><td colspan="6" th:text="#{report.empty}"></td></tr><tr th:each="row : ${categories}">
+<td th:text="${row[0]}"></td>
+<td th:text="${#numbers.formatDecimal(row[1],1,'POINT',0,'COMMA') + ' ₫'}"></td>
+<td th:text="${row[2]}"></td>
+<td th:text="${#numbers.formatDecimal(row[3],1,'POINT',0,'COMMA') + ' ₫'}"></td>
+<td th:text="${#numbers.formatDecimal(row[4],1,'POINT',0,'COMMA') + ' ₫'}"></td>
+<td th:text="${#numbers.formatDecimal(row[5],1,'POINT',0,'COMMA') + ' ₫'}"></td>
+</tr></tbody></table></div>
+<h2 th:text="#{report.buyers}"></h2><div style="overflow-x:auto"><table class="vm-table" style="width:100%"><thead><tr><th th:text="#{report.email}"></th><th th:text="#{report.name}"></th><th th:text="#{report.orders}"></th><th th:text="#{report.spend}"></th><th th:text="#{report.first}"></th><th th:text="#{report.last}"></th></tr></thead><tbody>
+<tr th:if="${buyers.isEmpty()}"><td colspan="6" th:text="#{report.empty}"></td></tr><tr th:each="row : ${buyers}">
+<td th:text="${row[0]}"></td>
+<td th:text="${row[1]}"></td>
+<td th:text="${row[2]}"></td>
+<td th:text="${#numbers.formatDecimal(row[3],1,'POINT',0,'COMMA') + ' ₫'}"></td>
+<td th:text="${#temporals.format(row[4], 'dd/MM/yyyy HH:mm')}"></td>
+<td th:text="${#temporals.format(row[5], 'dd/MM/yyyy HH:mm')}"></td>
+</tr></tbody></table></div>
+<h2 th:text="#{report.sellers}"></h2><div style="overflow-x:auto"><table class="vm-table" style="width:100%"><thead><tr><th th:text="#{report.id}"></th><th th:text="#{report.name}"></th><th th:text="#{report.email}"></th><th th:text="#{report.orders}"></th><th th:text="#{report.revenue}"></th></tr></thead><tbody>
+<tr th:if="${sellers.isEmpty()}"><td colspan="5" th:text="#{report.empty}"></td></tr><tr th:each="row : ${sellers}">
+<td th:text="${row[0]}"></td>
+<td th:text="${row[1]}"></td>
+<td th:text="${row[2]}"></td>
+<td th:text="${row[3]}"></td>
+<td th:text="${#numbers.formatDecimal(row[4],1,'POINT',0,'COMMA') + ' ₫'}"></td>
+</tr></tbody></table></div>
+</div></div></section></main><footer th:replace="~{fragments/layout :: footer}"></footer><th:block th:replace="~{fragments/layout :: scripts}"></th:block></body></html>

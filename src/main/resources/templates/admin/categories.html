@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý danh mục')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('categories')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-tags"></i> Quản lý danh mục</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${categories.size()} + ' danh mục'">0</span>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 330px;gap:20px;align-items:start"
+                     class="vm-cat-layout">
+                    <div class="vm-card" style="padding:0;overflow:hidden">
+                        <div class="vm-card vm-empty" th:if="${categories.isEmpty()}" style="border:none">
+                            <i class="bi bi-tags"></i>
+                            <h3>Chưa có danh mục nào</h3>
+                            <p style="color:#64748b">Hãy tạo danh mục đầu tiên ở khung bên cạnh để người bán đăng sản phẩm.</p>
+                        </div>
+                        <div class="vm-table-wrap" th:if="${!categories.isEmpty()}">
+                            <table class="vm-table">
+                                <thead>
+                                <tr>
+                                    <th>Danh mục (Chỉnh sửa nhanh)</th>
+                                    <th>Slug</th>
+                                    <th>Số SP</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="c : ${categories}">
+                                    <td>
+                                        <form th:action="@{'/admin/categories/' + ${c.id}}" method="post"
+                                              style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                                            <i class="bi" th:classappend="${c.icon}" style="font-size:16px;color:#ee4d2d"></i>
+                                            <input type="text" name="name" th:value="${c.name}" class="vm-input"
+                                                   style="padding:5px 8px;font-size:12.5px;width:150px" required>
+                                            <input type="text" name="icon" th:value="${c.icon}" class="vm-input"
+                                                   style="padding:5px 8px;font-size:12px;width:110px" placeholder="bi-grid">
+                                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-outline" title="Lưu thay đổi">
+                                                <i class="bi bi-check2"></i> Lưu
+                                            </button>
+                                        </form>
+                                    </td>
+                                    <td style="font-size:12px;color:#757575" th:text="${c.slug}">slug</td>
+                                    <td th:text="${productCounts[c.id] != null ? productCounts[c.id] : 0}">0</td>
+                                    <td>
+                                        <form th:action="@{'/admin/categories/' + ${c.id} + '/delete'}" method="post">
+                                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray"
+                                                    data-confirm="Xóa danh mục này? Chỉ xóa được khi không còn sản phẩm hoặc hồ sơ tham chiếu."
+                                                    th:disabled="${(productCounts[c.id] != null ? productCounts[c.id] : 0) > 0}">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;color:#0f3460">
+                            <i class="bi bi-plus-circle"></i> Thêm danh mục
+                        </h3>
+                        <form th:action="@{/admin/categories}" method="post">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="name">Tên danh mục <span class="req">*</span></label>
+                                <input type="text" id="name" name="name" class="vm-input" required
+                                       placeholder="Ví dụ: Điện thoại">
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="icon">Icon (Bootstrap Icons)</label>
+                                <input type="text" id="icon" name="icon" class="vm-input"
+                                       placeholder="bi-phone" value="bi-grid">
+                                <span class="vm-hint">Ví dụ: bi-phone, bi-laptop, bi-bag, bi-house-gear</span>
+                            </div>
+                            <button type="submit" class="vm-btn vm-btn-block" data-loading-text="Đang thêm…">
+                                <i class="bi bi-check-circle"></i> Thêm danh mục
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<style>
+@media (max-width: 992px) {
+    .vm-cat-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+</body>
+</html>

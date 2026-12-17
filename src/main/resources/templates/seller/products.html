@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sản phẩm của tôi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: sellerSide('products')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-box-seam"></i> Sản phẩm của tôi</h2>
+                    <a href="/product/new" class="vm-btn vm-btn-sm">
+                        <i class="bi bi-plus-circle"></i> Đăng bán mới
+                    </a>
+                </div>
+
+                <div class="vm-card vm-empty" th:if="${products.isEmpty()}">
+                    <i class="bi bi-box"></i>
+                    <h3>Chưa có sản phẩm nào</h3>
+                    <p>Đăng bán sản phẩm đầu tiên để bắt đầu kinh doanh trên VIETMARKET.</p>
+                    <a href="/product/new" class="vm-btn vm-btn-lg"><i class="bi bi-plus-circle"></i> Đăng bán ngay</a>
+                </div>
+
+                <div class="vm-card" th:if="${!products.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th>Giá</th>
+                                <th>Kho</th>
+                                <th>Lượt xem</th>
+                                <th>Trạng thái</th>
+                                <th class="vm-table-col-actions">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${products}">
+                                <td>
+                                    <div style="display:flex;gap:10px;align-items:center">
+                                        <img th:src="${p.mainImage}" alt=""
+                                             style="width:48px;height:48px;object-fit:cover;border-radius:5px">
+                                        <div style="min-width:0">
+                                            <a th:href="@{'/product/' + ${p.id}}"
+                                               style="font-size:13px;font-weight:600;display:block;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+                                               th:text="${p.name}">Tên</a>
+                                            <div style="font-size:11.5px;color:#757575"
+                                                 th:text="${p.category.name}">Danh mục</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="vm-money" style="font-weight:600;color:#ee4d2d;white-space:nowrap"
+                                    th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                                <td th:text="${p.quantity}">0</td>
+                                <td th:text="${p.viewCount}">0</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${p.status.name() == 'AVAILABLE'} ? 'vm-tag-available' : (${p.status.name() == 'SOLD'} ? 'vm-tag-sold' : 'vm-tag-exchanging')"
+                                          th:text="${p.status.label}">Còn hàng</span>
+                                </td>
+                                <td class="vm-table-col-actions">
+                                    <div class="vm-table-actions">
+                                        <a th:href="@{'/product/' + ${p.id} + '/edit'}"
+                                           class="vm-btn vm-btn-sm vm-btn-gray" title="Sửa">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <form th:action="@{'/product/' + ${p.id} + '/delete'}" method="post">
+                                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray"
+                                                    data-confirm="Bạn chắc chắn muốn xóa sản phẩm này? Thao tác không thể hoàn tác."
+                                                    title="Xóa">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

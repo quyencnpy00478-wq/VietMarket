@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết sản phẩm quản trị')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('products')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-box-seam"></i> Kiểm duyệt sản phẩm #<span th:text="${product.id}">1</span></h2>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <a th:href="@{'/product/' + ${product.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Xem ngoài sàn</a>
+                        <a href="/admin/products" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách</a>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-bottom:18px" class="vm-admin-two-col">
+                    <div class="vm-card">
+                        <h3 style="font-size:16px;font-weight:700;margin:0 0 12px" th:text="${product.name}">Tên SP</h3>
+                        <div class="vm-kv-list">
+                            <div><span>Danh mục</span><strong th:text="${product.category.name}">DM</strong></div>
+                            <div><span>Gian hàng / Người bán</span>
+                                <a th:href="@{'/admin/users/' + ${product.seller.id}}" th:text="${product.seller.displayStoreName}">Shop</a>
+                            </div>
+                            <div><span>Giá bán</span>
+                                <strong style="color:#ee4d2d" th:text="${#numbers.formatDecimal(product.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                            </div>
+                            <div><span>Hình thức</span><strong th:text="${product.tradeType.label}">Bán</strong></div>
+                            <div><span>Tình trạng</span><strong th:text="${product.condition.label}">Mới</strong></div>
+                            <div><span>Trạng thái</span><strong th:text="${product.status.label}">Còn hàng</strong></div>
+                            <div><span>Lượt xem</span><strong th:text="${product.viewCount}">0</strong></div>
+                        </div>
+                        <p style="margin:14px 0 0;font-size:13.5px;color:#334155;line-height:1.6" th:text="${product.description}">Mô tả</p>
+                    </div>
+
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Điều chỉnh tồn kho &amp; hiển thị</h3>
+                        <form th:action="@{'/admin/products/' + ${product.id} + '/stock'}" method="post" style="margin-bottom:16px">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="quantity">Số lượng tồn kho</label>
+                                <div style="display:flex;gap:8px">
+                                    <input type="number" id="quantity" name="quantity" min="0" max="99999"
+                                           class="vm-input" th:value="${product.quantity}" required>
+                                    <button type="submit" class="vm-btn vm-btn-sm">Cập nhật kho</button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">
+                            <form th:if="${product.status.name() == 'PENDING'}"
+                                  th:action="@{/admin/products/{id}/review(id=${product.id})}" method="post">
+                                <label>Lý do nếu từ chối <input class="vm-input" name="reason" maxlength="450"></label>
+                                <button class="vm-btn" type="submit" name="approve" value="true">Duyệt sản phẩm</button>
+                                <button class="vm-btn" type="submit" name="approve" value="false">Từ chối</button>
+                            </form>
+                            <p th:if="${product.moderationReason != null}" th:text="${product.moderationReason}"></p>
+                            <form th:action="@{'/admin/products/' + ${product.id} + '/toggle-hidden'}" method="post">
+                                <input type="hidden" name="redirectTo" th:value="'/admin/products/' + ${product.id}">
+                                <button type="submit" class="vm-btn vm-btn-sm"
+                                        th:classappend="${product.status.name() == 'HIDDEN'} ? 'vm-btn-green' : 'vm-btn-gray'">
+                                    <span th:text="${product.status.name() == 'HIDDEN'} ? 'Hiển thị lại' : 'Ẩn sản phẩm'">Ẩn</span>
+                                </button>
+                            </form>
+                            <form th:action="@{'/admin/products/' + ${product.id} + '/toggle-featured'}" method="post">
+                                <input type="hidden" name="redirectTo" th:value="'/admin/products/' + ${product.id}">
+                                <button type="submit" class="vm-btn vm-btn-sm vm-btn-outline">
+                                    <span th:text="${product.featured} ? 'Bỏ nổi bật' : 'Đặt nổi bật'">Nổi bật</span>
+                                </button>
+                            </form>
+                            <form th:action="@{'/admin/products/' + ${product.id} + '/delete'}" method="post">
+                                <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray"
+                                        data-confirm="Xóa vĩnh viễn sản phẩm này?">
+                                    <i class="bi bi-trash"></i> Xóa sản phẩm
+                                </button>
+                            </form>
+                        </div>
+
+                        <h4 style="font-size:13.5px;font-weight:700;margin:18px 0 10px">Hình ảnh sản phẩm</h4>
+                        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px">
+                            <a th:each="img : ${product.images}" th:href="${img.url}" target="_blank">
+                                <img th:src="${img.url}" alt="Ảnh SP" style="width:100%;height:84px;object-fit:cover;border-radius:6px;border:1px solid #e2e8f0">
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

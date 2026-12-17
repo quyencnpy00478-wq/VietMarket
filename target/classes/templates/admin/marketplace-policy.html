@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chính sách VietMarket')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <!-- Giao diện quản trị (có sidebar) -->
+    <section class="vm-section" th:if="${editing}">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('marketplace-policy')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <div>
+                        <h2><i class="bi bi-file-earmark-text"></i> Chính sách mua bán &amp; đổi trả</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:var(--vm-text-muted)">
+                            Nội dung này hiển thị công khai tại trang Chính sách trên footer.
+                        </p>
+                    </div>
+                    <div class="vm-page-actions">
+                        <a th:href="@{/policies}" class="vm-btn vm-btn-sm vm-btn-outline">
+                            <i class="bi bi-eye"></i> Xem trang công khai
+                        </a>
+                    </div>
+                </div>
+
+                <form th:action="@{/admin/marketplace-policy}" method="post" class="vm-card">
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="salePolicy">Chính sách mua bán</label>
+                        <textarea id="salePolicy" name="salePolicy" maxlength="255" class="vm-textarea"
+                                  placeholder="Nhập quy định mua bán trên sàn (tối đa 255 ký tự)..."
+                                  th:text="${salePolicy}"></textarea>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="returnPolicy">Chính sách đổi trả</label>
+                        <textarea id="returnPolicy" name="returnPolicy" maxlength="255" class="vm-textarea"
+                                  placeholder="Nhập quy định đổi trả hàng hóa (tối đa 255 ký tự)..."
+                                  th:text="${returnPolicy}"></textarea>
+                    </div>
+                    <button class="vm-btn vm-btn-lg" type="submit" data-loading-text="Đang lưu…">
+                        <i class="bi bi-check-circle"></i> Lưu chính sách
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Giao diện công khai /policies -->
+    <section class="vm-section vm-information" th:unless="${editing}">
+        <article class="vm-card">
+            <h1>Chính sách VietMarket</h1>
+            <h2>Chính sách mua bán</h2>
+            <p th:text="${#strings.isEmpty(salePolicy) ? 'Đang cập nhật' : salePolicy}"></p>
+            <h2 id="returns">Chính sách đổi trả</h2>
+            <p th:text="${#strings.isEmpty(returnPolicy) ? 'Đang cập nhật' : returnPolicy}"></p>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,32 @@
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 8.074 s -- in com.vietmarket.LocalResetAndRegistrationTests
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.026 s -- in com.vietmarket.MarketplaceWorkflowTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.308 s -- in com.vietmarket.ProductCatalogCheckoutTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.867 s -- in com.vietmarket.AdminSupportControllerTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.720 s -- in com.vietmarket.CustomerSupportServiceTest
+[INFO] Tests run: 39, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+
+Chromium (ui)
+UI01–03 PASS header, hero, category click and keyboard, marquee pause/resume
+UI04 PASS 17 footer links and their anchors
+UI05 PASS price formatting and hover transform
+UI06 PASS mobile width, reduced motion, catalog/detail image and no uncaught JS errors
+
+Chromium (checkout)
+Chromium: lưới sản phẩm, bố cục desktop/mobile, ảnh nhỏ, thêm giỏ, Mua ngay, đặt đơn, giữ giỏ và tiếp tục sau đăng nhập đều đạt.
+
+Chromium (support)
+Hai chiều chat đạt; nội dung tồn tại sau tải lại và màu chữ/nền hiển thị đúng.
+
+Chromium (catalog)
+Chromium: homepage, category, detail, specs, no visible SP001, 50 reachable images and exchange listing passed.
+
+Chromium (roles)
+WF05 PASS wrong password rejected, CUSTOMER help and CS denial, staff/admin dashboards, seller products and cart, mobile signed-in header
+
+Chromium (exchange)
+WF06 PASS seller upload and moderation, favorite persisted then removed
+WF07 PASS exchange create, accept, ship, complete and status visible to both parties
+
+Chromium (search)
+WF08 PASS header search, empty results, price limits and ascending sort, pagination, logout followed by login redirect

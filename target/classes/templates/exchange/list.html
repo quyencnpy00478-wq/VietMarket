@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trao đổi hàng hóa')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <!-- Banner trao đổi -->
+    <section class="vm-section">
+        <div class="vm-cta-card">
+            <div class="vm-cta-body">
+                <h1 class="vm-cta-title" style="font-size:20px">
+                    <span class="vm-cta-icon" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span>
+                    <span>Trao đổi hàng hóa</span>
+                </h1>
+                <p class="vm-cta-desc">
+                    Đăng món đồ bạn muốn trao đổi, tìm món đồ bạn cần. Có thể trao đổi ngang
+                    hoặc bù thêm tiền, thương lượng trực tiếp qua tin nhắn.
+                </p>
+            </div>
+            <div class="vm-cta-actions">
+                <a href="/exchange/inbox" class="vm-btn vm-btn-outline">
+                    <i class="bi bi-inbox"></i> Hộp thư trao đổi
+                </a>
+                <a href="/product/new" class="vm-btn">
+                    <i class="bi bi-plus-circle"></i> Đăng tin trao đổi
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cảnh báo rủi ro -->
+    <section class="vm-section">
+        <div class="vm-alert vm-alert-warning" style="margin:0">
+            <i class="bi bi-shield-exclamation"></i>
+            <div>
+                <strong>Cảnh báo an toàn khi trao đổi:</strong>
+                Nên gặp trực tiếp ở nơi công cộng, kiểm tra kỹ sản phẩm trước khi trao đổi,
+                không chuyển tiền trước cho người lạ. Nếu thấy dấu hiệu lừa đảo, hãy báo cáo ngay.
+            </div>
+        </div>
+    </section>
+
+    <!-- Bộ lọc -->
+    <section class="vm-section">
+        <div class="vm-filter">
+            <form action="/exchange" method="get">
+                <div class="vm-filter-row">
+                    <div>
+                        <label class="vm-label">Từ khóa</label>
+                        <input type="text" name="q" class="vm-input" th:value="${q}" placeholder="Tên sản phẩm...">
+                    </div>
+                    <div>
+                        <label class="vm-label">Danh mục</label>
+                        <select name="category" class="vm-select">
+                            <option value="">Tất cả danh mục</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                    th:selected="${selectedCategory != null and selectedCategory == c.id}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="vm-label">Tỉnh / Thành phố</label>
+                        <select name="province" class="vm-select">
+                            <option value="">Toàn quốc</option>
+                            <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"
+                                    th:selected="${selectedProvince != null and selectedProvince == p}"></option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px">
+                        <button type="submit" class="vm-btn" style="flex:1">
+                            <i class="bi bi-funnel"></i> Lọc
+                        </button>
+                        <a href="/exchange" class="vm-btn vm-btn-gray"><i class="bi bi-arrow-counterclockwise"></i></a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <!-- Danh sách tin trao đổi -->
+    <section class="vm-section">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-list-ul"></i> Tin đang cần trao đổi</h2>
+            <span style="font-size:13.5px;color:#757575">
+                <strong th:text="${page.totalElements}">0</strong> tin
+            </span>
+        </div>
+
+        <div class="vm-grid" th:if="${!products.isEmpty()}">
+            <th:block th:each="p : ${products}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+
+        <div class="vm-card vm-empty" th:if="${products.isEmpty()}">
+            <i class="bi bi-arrow-left-right"></i>
+            <h3>Chưa có tin trao đổi nào</h3>
+            <p>Hãy là người đầu tiên đăng tin trao đổi hàng hóa.</p>
+            <a href="/product/new" class="vm-btn vm-btn-lg"><i class="bi bi-plus-circle"></i> Đăng tin ngay</a>
+        </div>
+
+        <nav class="vm-pagination" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}"
+               th:href="@{/exchange(page=${page.number - 1}, q=${q}, category=${selectedCategory}, province=${selectedProvince})}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+            <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                <a th:if="${i >= page.number - 2 and i <= page.number + 2}"
+                   th:href="@{/exchange(page=${i}, q=${q}, category=${selectedCategory}, province=${selectedProvince})}"
+                   th:text="${i + 1}" th:classappend="${i == page.number} ? 'active'">1</a>
+            </th:block>
+            <a th:if="${page.hasNext()}"
+               th:href="@{/exchange(page=${page.number + 1}, q=${q}, category=${selectedCategory}, province=${selectedProvince})}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+        </nav>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

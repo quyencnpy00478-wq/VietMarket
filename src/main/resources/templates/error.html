@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${status != null and status == 404} ? 'Không tìm thấy trang' : 'Có lỗi xảy ra')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div class="vm-card vm-empty" style="margin:60px auto;max-width:600px">
+        <i class="bi" th:classappend="${status != null and status == 404} ? 'bi-search' : 'bi-exclamation-triangle'"
+           th:style="${status != null and status == 404} ? 'color:#1976d2' : 'color:#ffce3d'"></i>
+
+        <!-- Mã lỗi: ưu tiên biến status do Spring đưa vào, mặc định 404 -->
+        <h3 style="font-size:24px;font-weight:800;color:var(--vm-text)"
+            th:text="${status} ?: '404'">404</h3>
+
+        <!--
+          Nội dung thông báo, theo thứ tự ưu tiên:
+          1. errorMessage  - do GlobalExceptionHandler đặt (thông báo tiếng Việt cụ thể)
+          2. error         - do Spring Boot đặt
+          3. Câu mặc định theo mã lỗi
+        -->
+        <p th:if="${errorMessage != null}" th:text="${errorMessage}">Thông báo lỗi</p>
+        <p th:if="${errorMessage == null and error != null}" th:text="${error}">Thông báo lỗi</p>
+        <p th:if="${errorMessage == null and error == null}"
+           th:text="${status != null and status == 403}
+                    ? 'Bạn không có quyền truy cập trang này.'
+                    : (${status != null and status == 500}
+                        ? 'Máy chủ gặp sự cố. Vui lòng thử lại sau.'
+                        : 'Trang bạn tìm không tồn tại hoặc đã bị xóa.')">
+            Trang bạn tìm không tồn tại hoặc đã bị xóa.
+        </p>
+
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <a href="/" class="vm-btn"><i class="bi bi-house"></i> Về trang chủ</a>
+            <a href="/products" class="vm-btn vm-btn-gray"><i class="bi bi-grid"></i> Xem sản phẩm</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

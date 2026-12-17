@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết hồ sơ người bán')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('seller-applications')}"></aside>
+
+            <div>
+                <div class="vm-section-title" style="flex-wrap:wrap;gap:12px">
+                    <div>
+                        <a href="/admin/seller-applications" style="font-size:13px;color:#64748b;display:inline-flex;align-items:center;gap:4px;margin-bottom:6px">
+                            <i class="bi bi-arrow-left"></i> Quay lại danh sách hồ sơ
+                        </a>
+                        <h2 style="margin:0">
+                            <i class="bi bi-file-earmark-person"></i>
+                            Hồ sơ #<span th:text="${app.id}">1</span> — <span th:text="${app.storeName}">Gian hàng</span>
+                        </h2>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                        <span class="vm-tag"
+                              th:classappend="${app.status.name() == 'PENDING'} ? 'vm-tag-pending' : (${app.status.name() == 'APPROVED'} ? 'vm-tag-completed' : 'vm-tag-cancelled')"
+                              th:text="${app.status.label}">Chờ duyệt</span>
+                        <span style="font-size:12.5px;color:#64748b">
+                            Nộp lần #<span th:text="${app.submittedCount}">1</span>
+                            lúc <strong th:text="${#temporals.format(app.lastSubmittedAt, 'dd/MM/yyyy HH:mm')}"></strong>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Banner kết quả đã xử lý (nếu không còn PENDING) -->
+                <div th:if="${app.status.name() == 'APPROVED'}" class="vm-card" style="margin-bottom:18px;border-left:4px solid #16a34a;background:#f0fdf4">
+                    <div style="display:flex;gap:12px;align-items:flex-start">
+                        <i class="bi bi-patch-check-fill" style="font-size:20px;color:#16a34a;margin-top:2px"></i>
+                        <div>
+                            <strong style="color:#166534">Hồ sơ đã được phê duyệt &amp; cấp quyền Người bán</strong>
+                            <div style="font-size:13px;color:#15803d;margin-top:4px">
+                                Người duyệt: <strong th:text="${app.reviewedBy != null ? app.reviewedBy.fullName : 'Admin'}"></strong>
+                                — Thời gian: <span th:text="${app.reviewedAt != null ? #temporals.format(app.reviewedAt, 'dd/MM/yyyy HH:mm') : ''}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div th:if="${app.status.name() == 'REJECTED'}" class="vm-card" style="margin-bottom:18px;border-left:4px solid #dc2626;background:#fef2f2">
+                    <div style="display:flex;gap:12px;align-items:flex-start">
+                        <i class="bi bi-x-circle-fill" style="font-size:20px;color:#dc2626;margin-top:2px"></i>
+                        <div>
+                            <strong style="color:#991b1b">Hồ sơ đã bị từ chối</strong>
+                            <div style="font-size:13px;color:#7f1d1d;margin-top:4px">
+                                <strong>Lý do:</strong> <span th:text="${app.rejectionReason}">Lý do</span>
+                            </div>
+                            <div style="font-size:12.5px;color:#991b1b;margin-top:4px">
+                                Người xử lý: <strong th:text="${app.reviewedBy != null ? app.reviewedBy.fullName : 'Admin'}"></strong>
+                                — Thời gian: <span th:text="${app.reviewedAt != null ? #temporals.format(app.reviewedAt, 'dd/MM/yyyy HH:mm') : ''}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2 cột thông tin người bán & gian hàng -->
+                <div class="vm-sr-summary-grid" style="margin-bottom:18px">
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                            <i class="bi bi-person-vcard"></i> Thông tin người bán
+                        </h3>
+                        <dl class="vm-sr-dl">
+                            <dt>Họ và tên khai báo</dt>
+                            <dd th:text="${app.sellerFullName}">Tên</dd>
+                            <dt>Email liên hệ</dt>
+                            <dd th:text="${app.sellerEmail}">Email</dd>
+                            <dt>Số điện thoại</dt>
+                            <dd th:text="${app.sellerPhone}">SĐT</dd>
+                            <dt>Địa chỉ liên hệ</dt>
+                            <dd th:text="${app.sellerAddress}">Địa chỉ</dd>
+                            <dt>Tài khoản hệ thống</dt>
+                            <dd>
+                                <span th:text="${app.user.email}">email</span>
+                                <span class="vm-badge-soft" style="margin-left:6px"
+                                      th:text="${app.user.role != null ? app.user.role.name : 'USER'}">USER</span>
+                            </dd>
+                        </dl>
+                    </div>
+
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                            <i class="bi bi-shop"></i> Thông tin gian hàng
+                        </h3>
+                        <dl class="vm-sr-dl">
+                            <dt>Tên gian hàng</dt>
+                            <dd><strong th:text="${app.storeName}">Shop</strong></dd>
+                            <dt>Địa chỉ kinh doanh / lấy hàng</dt>
+                            <dd th:text="${app.businessAddress}">Địa chỉ</dd>
+                            <dt>Mô tả ngắn</dt>
+                            <dd th:text="${app.storeDescription}">Mô tả</dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Sản phẩm dự kiến bán -->
+                <div class="vm-card" style="margin-bottom:18px">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-box-seam"></i> Sản phẩm dự kiến bán (<span th:text="${#lists.size(app.products)}">0</span>)
+                    </h3>
+                    <div class="vm-sr-prod-cards">
+                        <div class="vm-sr-prod-card" th:each="prod : ${app.products}">
+                            <a th:href="${prod.imageUrl}" target="_blank" title="Mở ảnh kích thước đầy đủ">
+                                <img th:src="${prod.imageUrl}" th:alt="${prod.name}"
+                                     onerror="this.src='/images/no-image.svg'">
+                            </a>
+                            <div class="vm-sr-prod-body">
+                                <span class="vm-sr-prod-cat"
+                                      th:text="${prod.category != null ? prod.category.name : 'Danh mục'}">Danh mục</span>
+                                <h4 th:text="${prod.name}">Tên sản phẩm</h4>
+                                <p class="vm-sr-prod-desc" th:text="${prod.description}">Mô tả</p>
+                                <div class="vm-sr-prod-meta">
+                                    <strong style="color:#ee4d2d"
+                                            th:text="${#numbers.formatInteger(prod.price, 0, 'POINT')} + ' đ'">0 đ</strong>
+                                    <span>SL dự kiến: <strong th:text="${prod.quantity}">1</strong></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Khối hành động xét duyệt (chỉ hiển thị khi PENDING) -->
+                <div th:if="${app.status.name() == 'PENDING'}" class="vm-card" style="margin-bottom:18px;border:1.5px solid #e2e8f0">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 8px;color:#0f3460">
+                        <i class="bi bi-shield-check"></i> Quyết định xét duyệt
+                    </h3>
+                    <p style="font-size:13.5px;color:#475569;margin:0 0 16px">
+                        Khi nhấn <strong>Duyệt hồ sơ</strong>, hệ thống sẽ chuyển trạng thái đơn sang Đã duyệt và cấp quyền Người bán cho tài khoản ngay lập tức.
+                    </p>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap">
+                        <button type="button" class="vm-btn vm-btn-lg" style="background:#16a34a"
+                                onclick="openApproveModal()">
+                            <i class="bi bi-check-circle"></i> Duyệt hồ sơ
+                        </button>
+                        <button type="button" class="vm-btn vm-btn-lg vm-btn-danger"
+                                onclick="openRejectModal()">
+                            <i class="bi bi-x-circle"></i> Từ chối hồ sơ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lịch sử xét duyệt -->
+                <div class="vm-card">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-clock-history"></i> Lịch sử hồ sơ &amp; xét duyệt
+                    </h3>
+                    <div class="vm-timeline" th:if="${histories != null and !#lists.isEmpty(histories)}">
+                        <div class="vm-timeline-item" th:each="h : ${histories}">
+                            <div class="vm-timeline-dot"
+                                 th:classappend="${h.status.name() == 'APPROVED'} ? 'approved' : (${h.status.name() == 'REJECTED'} ? 'rejected' : 'pending')"></div>
+                            <div class="vm-timeline-content">
+                                <div class="vm-timeline-head">
+                                    <span>
+                                        <strong th:text="${h.actionLabel}">Hành động</strong>
+                                        <span th:if="${h.actor != null}" style="color:#64748b;font-size:12.5px">
+                                            bởi <span th:text="${h.actor.fullName}">Admin</span>
+                                        </span>
+                                    </span>
+                                    <span class="vm-timeline-time"
+                                          th:text="${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm')}"></span>
+                                </div>
+                                <p class="vm-timeline-note" th:if="${h.note != null}" th:text="${h.note}"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- Modal xác nhận Duyệt -->
+<div id="approveModal" class="vm-modal" style="display:none" role="dialog" aria-modal="true">
+    <div class="vm-modal-backdrop" onclick="closeModals()"></div>
+    <div class="vm-modal-box">
+        <h3><i class="bi bi-check-circle" style="color:#16a34a"></i> Xác nhận phê duyệt hồ sơ</h3>
+        <p>
+            Bạn chắc chắn muốn <strong>duyệt</strong> hồ sơ của <strong th:text="${app.sellerFullName}"></strong>
+            và cấp quyền Người bán cho gian hàng <strong th:text="${app.storeName}"></strong>?
+        </p>
+        <form th:action="@{'/admin/seller-applications/' + ${app.id} + '/approve'}" method="post" onsubmit="lockModalSubmit(this)">
+            <div class="vm-modal-actions">
+                <button type="button" class="vm-btn vm-btn-gray" onclick="closeModals()">Hủy</button>
+                <button type="submit" class="vm-btn" style="background:#16a34a">
+                    <i class="bi bi-check2"></i> Xác nhận duyệt
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal xác nhận Từ chối (bắt buộc lý do) -->
+<div id="rejectModal" class="vm-modal" style="display:none" role="dialog" aria-modal="true">
+    <div class="vm-modal-backdrop" onclick="closeModals()"></div>
+    <div class="vm-modal-box">
+        <h3><i class="bi bi-x-circle" style="color:#dc2626"></i> Từ chối hồ sơ người bán</h3>
+        <p>Vui lòng nhập lý do từ chối rõ ràng để người nộp có thể chỉnh sửa và gửi lại.</p>
+        <form th:action="@{'/admin/seller-applications/' + ${app.id} + '/reject'}" method="post"
+              onsubmit="return validateRejectForm(this)">
+            <div class="vm-form-group">
+                <label class="vm-label" for="rejectReasonInput">Lý do từ chối <span class="req">*</span></label>
+                <textarea id="rejectReasonInput" name="reason" class="vm-textarea" style="min-height:95px"
+                          placeholder="Ví dụ: Ảnh sản phẩm mẫu chưa rõ nét, vui lòng bổ sung ảnh thật của sản phẩm..."
+                          required minlength="5" maxlength="1000"></textarea>
+                <span id="rejectReasonError" class="vm-error" style="display:none"></span>
+            </div>
+            <div class="vm-modal-actions">
+                <button type="button" class="vm-btn vm-btn-gray" onclick="closeModals()">Hủy</button>
+                <button type="submit" class="vm-btn vm-btn-danger">
+                    <i class="bi bi-x-lg"></i> Xác nhận từ chối
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+<script>
+    function openApproveModal() {
+        document.getElementById('approveModal').style.display = 'flex';
+    }
+    function openRejectModal() {
+        document.getElementById('rejectModal').style.display = 'flex';
+        const input = document.getElementById('rejectReasonInput');
+        if (input) setTimeout(() => input.focus(), 50);
+    }
+    function closeModals() {
+        document.getElementById('approveModal').style.display = 'none';
+        document.getElementById('rejectModal').style.display = 'none';
+    }
+    function lockModalSubmit(form) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+        }
+    }
+    function validateRejectForm(form) {
+        const input = document.getElementById('rejectReasonInput');
+        const err = document.getElementById('rejectReasonError');
+        const val = (input.value || '').trim();
+        if (val.length < 5) {
+            err.textContent = 'Vui lòng nhập lý do từ chối tối thiểu 5 ký tự.';
+            err.style.display = 'block';
+            input.classList.add('is-invalid');
+            return false;
+        }
+        err.style.display = 'none';
+        input.classList.remove('is-invalid');
+        lockModalSubmit(form);
+        return true;
+    }
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeModals();
+    });
+</script>
+</body>
+</html>
+

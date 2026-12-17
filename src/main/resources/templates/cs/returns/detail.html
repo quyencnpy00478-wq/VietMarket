@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết đổi trả')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('returns')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2>
+                        <i class="bi bi-arrow-return-left"></i> <span th:text="${ret.code}">RT</span>
+                        <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(ret.status.name())}"
+                              th:text="${ret.returnProgressLabel}" style="font-size:13px;vertical-align:middle">—</span>
+                    </h2>
+                    <a href="/cs/returns" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách</a>
+                </div>
+
+                <div id="doi-tra" th:if="${ret.pickupStatus != null}" style="margin-bottom:16px">
+                    <div th:replace="~{fragments/return-pickup :: pickup(${ret}, false, false, ${canCoordinatePickup})}"></div>
+                </div>
+
+                <div class="vm-grid vm-phone-stack" style="grid-template-columns:2fr 1fr;gap:16px;align-items:start">
+                    <div>
+                        <div class="vm-card" style="padding:18px;margin-bottom:16px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-info-circle"></i> Thông tin yêu cầu</h4>
+                            <div class="vm-phone-stack" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:14px">
+                                <div><span style="color:#888">Đơn hàng:</span>
+                                    <a th:href="@{/cs/orders/{id}(id=${ret.order.id})}" th:text="${ret.order.code}">VM</a>
+                                </div>
+                                <div><span style="color:#888">Ngày tạo:</span>
+                                    <span th:text="${#temporals.format(ret.createdAt, 'dd/MM/yyyy HH:mm')}">—</span>
+                                </div>
+                                <div><span style="color:#888">Khách hàng:</span>
+                                    <a th:href="@{/cs/customers/{id}(id=${ret.customer.id})}" th:text="${ret.customer.fullName}">K</a>
+                                </div>
+                                <div><span style="color:#888">Người bán:</span>
+                                    <a th:href="@{/cs/customers/{id}(id=${ret.seller.id})}" th:text="${ret.seller.fullName}">B</a>
+                                </div>
+                                <div><span style="color:#888">Số lượng:</span> <span th:text="${ret.quantity}">1</span></div>
+                                <div><span style="color:#888">Giá trị đơn:</span>
+                                    <span th:text="${#numbers.formatDecimal(ret.order.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</span>
+                                </div>
+                                <div><span style="color:#888">Tiền hoàn đề nghị:</span>
+                                    <strong th:text="${ret.refundAmount != null ? #numbers.formatDecimal(ret.refundAmount, 0, 'POINT', 0, 'COMMA') + ' đ' : '—'}">—</strong>
+                                </div>
+                                <div><span style="color:#888">Trạng thái hoàn tiền:</span>
+                                    <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(ret.refundStatus.name())}"
+                                          th:text="${ret.refundProgressLabel}">—</span>
+                                </div>
+                            </div>
+
+                            <div style="margin-top:14px">
+                                <div style="color:#888;font-size:13px;margin-bottom:4px">Lý do:</div>
+                                <div style="font-weight:600" th:text="${ret.reason}">Lý do</div>
+                            </div>
+                            <div th:if="${ret.description != null}" style="margin-top:10px;padding:12px;background:#f8f9fa;border-radius:8px;white-space:pre-wrap"
+                                 th:text="${ret.description}">Mô tả</div>
+
+                            <div th:replace="~{fragments/return-pickup :: evidence(${ret.order})}"></div>
+                            <div th:if="${ret.evidenceUrl != null}" style="margin-top:12px">
+                                <div style="color:#888;font-size:13px;margin-bottom:6px">Hình ảnh minh chứng:</div>
+                                <a th:href="${ret.evidenceUrl}" target="_blank">
+                                    <img th:src="${ret.evidenceUrl}" alt="minh chứng"
+                                         style="max-width:260px;border-radius:8px;border:1px solid #e0e0e0">
+                                </a>
+                            </div>
+
+                            <div th:if="${ret.decisionNote != null}" style="margin-top:12px;padding:12px;background:#e8f4fd;border-radius:8px">
+                                <div style="font-size:12px;color:#666;margin-bottom:4px">Ghi chú quyết định:</div>
+                                <div th:text="${ret.decisionNote}">note</div>
+                                <div style="font-size:11px;color:#999;margin-top:6px"
+                                     th:text="${ret.decidedBy != null ? ret.decidedBy.fullName : ''} + ' · ' + ${ret.decidedAt != null ? #temporals.format(ret.decidedAt, 'dd/MM/yyyy HH:mm') : ''}">by</div>
+                            </div>
+                        </div>
+
+                        <div class="vm-card" style="padding:18px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-cash-coin"></i> Yêu cầu hoàn tiền liên quan</h4>
+                            <div th:if="${#lists.isEmpty(refunds)}" class="vm-hint"
+                                 th:text="${ret.sellerReviewRequired and ret.status.open
+                                         and ret.refundAmount != null and ret.refundAmount.signum() > 0
+                                         and ret.refundStatus.name() == 'NONE'}
+                                         ? 'Yêu cầu hoàn tiền sẽ được tạo sau khi người bán xác nhận đã nhận lại hàng.'
+                                         : 'Chưa có yêu cầu hoàn tiền.'">Chưa có yêu cầu hoàn tiền.</div>
+                            <th:block th:each="rf : ${refunds}">
+                                <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0f0f0">
+                                    <div>
+                                        <a style="font-weight:600" th:href="@{/cs/returns/refunds(q=${rf.code})}"
+                                           th:text="${rf.code}">RF</a>
+                                        <div style="font-size:12px;color:#888" th:text="${rf.reason}">reason</div>
+                                    </div>
+                                    <div style="text-align:right">
+                                        <div style="font-weight:600" th:text="${#numbers.formatDecimal(rf.amount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</div>
+                                        <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(rf.status.name())}"
+                                              th:text="${rf.status.label}">—</span>
+                                    </div>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+
+                    <div class="vm-card" th:if="${ret.awaitingSellerReview}">
+                        Chờ người bán đọc lý do, xem video và xác nhận.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

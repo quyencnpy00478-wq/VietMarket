@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trạng thái tài khoản')}"></head>
+<body>
+<main class="vm-container">
+    <section class="vm-card vm-section">
+        <h1 th:switch="${account.effectiveAccountStatus.name()}">
+            <span th:case="'PENDING'">Tài khoản chưa hoạt động</span>
+            <span th:case="'REJECTED'">Đăng ký tài khoản đã bị từ chối</span>
+            <span th:case="'BANNED'">Tài khoản đã bị cấm</span>
+            <span th:case="'SUSPENDED'">Tài khoản đang bị tạm khóa</span>
+            <span th:case="*">Tài khoản đang hoạt động</span>
+        </h1>
+        <p th:if="${account.effectiveAccountStatus.name() == 'PENDING'}">
+            Vui lòng liên hệ CSKH để biết thêm thông tin.
+        </p>
+        <p th:if="${account.rejectionReason != null}" th:text="${account.rejectionReason}"></p>
+        <p th:if="${account.effectiveAccountStatus.name() == 'REJECTED'}" th:text="${'Liên hệ CSKH qua số ' + @marketplaceSettings.publicSettings().phone()}">Liên hệ CSKH</p>
+        <a th:if="${account.effectiveAccountStatus.name() == 'APPROVED'}" th:href="@{/products}">Xem sản phẩm</a>
+        <form th:action="@{/logout}" method="post"><button class="vm-btn" type="submit">Đăng xuất</button></form>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

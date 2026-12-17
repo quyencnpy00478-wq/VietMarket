@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết giao dịch trao đổi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('exchanges')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-arrow-left-right"></i> Trao đổi <span th:text="${ex.code}">EX000</span></h2>
+                    <a href="/admin/exchanges" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách</a>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px" class="vm-admin-two-col">
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Thông tin hai bên</h3>
+                        <div class="vm-kv-list">
+                            <div><span>Người gửi đề nghị</span><strong th:text="${ex.requester.fullName} + ' (' + ${ex.requester.email} + ')'">A</strong></div>
+                            <div><span>Chủ sản phẩm đích</span><strong th:text="${ex.owner.fullName} + ' (' + ${ex.owner.email} + ')'">B</strong></div>
+                            <div><span>Sản phẩm muốn lấy</span>
+                                <a th:href="@{'/admin/products/' + ${ex.targetProduct.id}}" th:text="${ex.targetProduct.name}">Target</a>
+                            </div>
+                            <div><span>Sản phẩm đem đổi</span>
+                                <a th:if="${ex.offeredProduct != null}" th:href="@{'/admin/products/' + ${ex.offeredProduct.id}}"
+                                   th:text="${ex.offeredProduct.name}">Offered</a>
+                                <strong th:if="${ex.offeredProduct == null}">Xem danh sách bên dưới</strong>
+                            </div>
+                            <div><span>Tiền bù thêm</span>
+                                <strong style="color:#ee4d2d" th:text="${#numbers.formatDecimal(ex.cashDifference ?: 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                            </div>
+                            <div><span>Trạng thái</span><span class="vm-tag" th:classappend="${'vm-tag-' + #strings.toLowerCase(ex.status.name())}" th:text="${ex.status.label}">Chờ</span></div>
+                            <div><span>Lời nhắn</span><strong th:text="${ex.message ?: '—'}">—</strong></div>
+                            <div><span>Thỏa thuận gần nhất</span><strong th:text="${ex.negotiationNote ?: '—'}">—</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Kiểm duyệt giao dịch</h3>
+                        <p style="font-size:13px;color:#64748b;line-height:1.6">
+                            Nếu phát hiện gian lận hoặc giao dịch treo quá lâu, quản trị viên có thể hủy giao dịch đang hoạt động để mở khóa các sản phẩm liên quan về trạng thái <strong>Còn hàng</strong>.
+                        </p>
+                        <form th:if="${ex.status.isActive()}" th:action="@{'/admin/exchanges/' + ${ex.id} + '/cancel'}" method="post">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="reason">Lý do hủy (ghi nhật ký)</label>
+                                <input type="text" id="reason" name="reason" class="vm-input"
+                                       placeholder="Ví dụ: Sản phẩm vi phạm / giao dịch bị bỏ hoang">
+                            </div>
+                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray"
+                                    data-confirm="Hủy giao dịch trao đổi này và mở khóa các sản phẩm liên quan?">
+                                <i class="bi bi-x-circle"></i> Hủy giao dịch này
+                            </button>
+                        </form>
+                        <div th:if="${!ex.status.isActive()}" style="font-size:13px;color:#64748b">
+                            Giao dịch đã ở trạng thái kết thúc (<strong th:text="${ex.status.label}">Đã hủy</strong>).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

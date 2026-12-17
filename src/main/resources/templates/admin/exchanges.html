@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý trao đổi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('exchanges')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-arrow-left-right"></i> Quản lý giao dịch trao đổi</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' yêu cầu'">0</span>
+                </div>
+
+                <form method="get" action="/admin/exchanges" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm mã trao đổi, sản phẩm hoặc hai bên...">
+                    <select name="status" class="vm-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.label}"
+                                th:selected="${selectedStatus == st.name()}">Trạng thái</option>
+                    </select>
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Lọc</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${requests.isEmpty()}">
+                    <i class="bi bi-arrow-left-right"></i>
+                    <h3>Chưa có yêu cầu trao đổi nào</h3>
+                </div>
+
+                <div class="vm-card" th:if="${!requests.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Người gửi</th>
+                                <th>Người nhận</th>
+                                <th>Sản phẩm đổi</th>
+                                <th>Tiền bù</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày</th>
+                                <th class="vm-table-col-actions">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="r : ${requests}">
+                                <td><a th:href="@{'/admin/exchanges/' + ${r.id}}"><strong th:text="${r.code}">EX000</strong></a></td>
+                                <td style="font-size:12.5px" th:text="${r.requester.fullName}">Người gửi</td>
+                                <td style="font-size:12.5px" th:text="${r.owner.fullName}">Người nhận</td>
+                                <td style="font-size:12px;max-width:220px"
+                                    th:text="${(r.offeredProduct != null ? r.offeredProduct.name : 'Đề xuất nhiều món') + ' → ' + r.targetProduct.name}">A → B</td>
+                                <td class="vm-money" style="font-size:12.5px;white-space:nowrap"
+                                    th:text="${#numbers.formatDecimal(r.cashDifference ?: 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${'vm-tag-' + #strings.toLowerCase(r.status.name())}"
+                                          th:text="${r.status.label}">Chờ</span>
+                                </td>
+                                <td style="font-size:12px;color:#757575"
+                                    th:text="${#temporals.format(r.createdAt, 'dd/MM HH:mm')}">Ngày</td>
+                                <td class="vm-table-col-actions"><div class="vm-table-actions"><a th:href="@{'/admin/exchanges/' + ${r.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Chi tiết</a></div></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${page.totalPages > 1}">
+                    <a th:if="${page.hasPrevious()}" th:href="@{/admin/exchanges(q=${q}, status=${selectedStatus}, page=${page.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                        <a th:if="${i >= page.number - 2 and i <= page.number + 2}"
+                           th:href="@{/admin/exchanges(q=${q}, status=${selectedStatus}, page=${i})}" th:text="${i + 1}"
+                           th:classappend="${i == page.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${page.hasNext()}" th:href="@{/admin/exchanges(q=${q}, status=${selectedStatus}, page=${page.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

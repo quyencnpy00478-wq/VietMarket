@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${title})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="vm-container vm-information">
+    <article class="vm-card">
+        <h1 th:text="${title}"></h1>
+        <div th:switch="${topic}">
+            <div th:case="'about'">
+                <p>VietMarket là dự án học tập về mua bán và trao đổi sản phẩm. Bạn có thể xem catalog, đặt đơn minh họa hoặc gửi đề nghị trao đổi theo chức năng của dự án.</p>
+                <a th:href="@{/products}">Xem sản phẩm</a>
+            </div>
+            <div th:case="'privacy'" class="vm-privacy">
+                <section aria-labelledby="vm-privacy-1">
+                    <h2 id="vm-privacy-1">Thông tin VietMarket thu thập</h2>
+                    <p>Khi bạn tạo tài khoản, VietMarket tiếp nhận họ tên, email, số điện thoại, mật khẩu và tỉnh hoặc thành phố nếu bạn cung cấp. Khi dùng Google, website nhận mã định danh tài khoản Google, email đã xác minh và tên hiển thị để đăng ký hoặc liên kết theo lựa chọn của bạn. Bạn có thể cần bổ sung số điện thoại và họ tên trước khi nộp đăng ký. Khi mua hàng, đăng bán, đổi trả hoặc liên hệ hỗ trợ, hệ thống lưu dữ liệu bạn nhập trong từng biểu mẫu, như địa chỉ giao hàng, mô tả sản phẩm, hình ảnh, nội dung trao đổi và thông tin liên quan đến đơn hàng.</p>
+                </section>
+                <section aria-labelledby="vm-privacy-2">
+                    <h2 id="vm-privacy-2">Mục đích sử dụng</h2>
+                    <p>Thông tin tài khoản dùng để đăng nhập, phân quyền, xét duyệt hồ sơ người bán và cập nhật hồ sơ. Thông tin sản phẩm và gian hàng dùng để đăng bán, tìm kiếm, hiển thị danh mục và giúp người mua nhận biết sản phẩm. Thông tin nhận hàng, số lượng, giá và phương thức thanh toán được dùng để lập đơn và hiển thị tiến độ. Mã đơn, lý do đổi trả, địa chỉ lấy hàng, lịch hẹn và mã bàn giao phục vụ quá trình xử lý yêu cầu. Nội dung ticket giúp bộ phận chăm sóc khách hàng tiếp nhận, phản hồi và theo dõi vấn đề. Các thông báo hiển thị những thay đổi liên quan đến tài khoản hoặc giao dịch của bạn.</p>
+                </section>
+                <section aria-labelledby="vm-privacy-3">
+                    <h2 id="vm-privacy-3">Phiên đăng nhập và cookie</h2>
+                    <p>VietMarket dùng cookie phiên để nhận diện trình duyệt giữa các lượt truy cập, duy trì trạng thái đăng nhập và giữ dữ liệu gắn với phiên, như giỏ hàng trước khi đặt đơn. Khi đăng xuất, ứng dụng kết thúc phiên đăng nhập. Bạn có thể xóa cookie bằng cài đặt trình duyệt. Thao tác này có thể làm mất trạng thái đăng nhập hoặc dữ liệu chỉ có trong phiên. Khi chọn Tiếp tục với Google, bạn được chuyển sang Google để xác thực. Mật khẩu Google được nhập tại Google. Nếu dùng máy tính chung, hãy đăng xuất sau khi thao tác xong.</p>
+                </section>
+                <section aria-labelledby="vm-privacy-4">
+                    <h2 id="vm-privacy-4">Thông tin công khai và quyền truy cập</h2>
+                    <p>Tên, ảnh, mô tả, giá và các thông tin được nhập vào mục công khai của sản phẩm có thể xuất hiện trên danh mục và trang chi tiết. Tên và thông tin gian hàng được hiển thị theo nội dung đăng bán. Nội dung đánh giá có thể được người xem khác đọc tại nơi website hiển thị đánh giá. Người mua và người bán xem thông tin đơn hàng trong phạm vi giao dịch mà họ tham gia. Nhân viên hỗ trợ và quản trị viên truy cập thông tin theo quyền xử lý của từng vai trò. Bạn nên kiểm tra mô tả và ảnh trước khi đăng, nhất là khi ảnh có số điện thoại, địa chỉ riêng, giấy tờ cá nhân hoặc thông tin của người khác.</p>
+                </section>
+                <section aria-labelledby="vm-privacy-5">
+                    <h2 id="vm-privacy-5">Lưu trữ và bảo vệ dữ liệu</h2>
+                    <p>Dữ liệu tài khoản, đơn hàng và hỗ trợ được lưu trong cơ sở dữ liệu của dự án. Các tệp ảnh do người dùng tải lên được lưu trong thư mục ảnh của website. Mật khẩu VietMarket được lưu dưới dạng băm BCrypt. Quyền truy cập được kiểm tra khi mở trang hoặc thực hiện thao tác cần phân quyền. Khi bạn liên kết Google, website lưu mã định danh để nhận diện đúng tài khoản VietMarket trong các lần đăng nhập sau. Hãy giữ kín mật khẩu và mã lấy hàng, đồng thời tránh gửi thông tin nhạy cảm trong đánh giá, mô tả sản phẩm hoặc nội dung trao đổi công khai.</p>
+                </section>
+                <section aria-labelledby="vm-privacy-6">
+                    <h2 id="vm-privacy-6">Thanh toán và lấy hàng trả</h2>
+                    <p>VietMarket ASM309 là website đồ án. Các lựa chọn thanh toán, lấy hàng trả và ghi nhận hoàn tiền được dùng để mô phỏng quy trình xử lý đơn. Khi trình diễn hoặc kiểm thử, hãy dùng tên, địa chỉ và số điện thoại mẫu. Chỉ nhập dữ liệu cần cho tình huống đang thử. Tránh điền số thẻ, mã bảo mật, mã xác thực ngân hàng hoặc thông tin chuyển khoản vào biểu mẫu, tin nhắn hay ticket hỗ trợ.</p>
+                </section>
+                <section aria-labelledby="vm-privacy-7">
+                    <h2 id="vm-privacy-7">Xem, chỉnh sửa và liên hệ</h2>
+                    <p>Bạn có thể vào trang Tài khoản để kiểm tra và chỉnh sửa các trường hồ sơ mà giao diện cung cấp. Để kiểm tra thông tin của một đơn hàng, hãy mở Đơn hàng của tôi và chọn đơn tương ứng. Nếu muốn hỏi về cách dữ liệu được sử dụng hoặc cần hỗ trợ sửa thông tin, hãy mở Trung tâm trợ giúp và gửi yêu cầu từ tài khoản của bạn. Mô tả thông tin cần kiểm tra và cung cấp mã đơn hoặc mã yêu cầu nếu liên quan. Khi phản hồi, chỉ gửi dữ liệu cần thiết để xác định vấn đề. Nếu gửi ảnh chụp màn hình để minh họa, hãy che mật khẩu, mã xác thực, địa chỉ riêng và dữ liệu của người khác. Bạn nên ghi mã yêu cầu để mở lại cuộc trao đổi trong mục Yêu cầu của tôi. Khi thông tin nhận hàng đã được lưu trong một đơn, việc cập nhật hồ sơ cá nhân có thể không thay đổi địa chỉ của đơn đó. Hãy kiểm tra kỹ chi tiết đơn trước khi yêu cầu bộ phận hỗ trợ điều chỉnh.</p>
+                </section>
+                <a th:href="@{/help}">Mở Trung tâm trợ giúp</a>
+            </div>
+            <div th:case="'terms'">
+                <p>VietMarket là môi trường học tập. Các đơn hàng thực hiện trên bản demo phục vụ kiểm thử quy trình.</p>
+                <p>Khi đăng bán hoặc trao đổi, hãy mô tả đúng sản phẩm và sử dụng tài khoản được cấp quyền phù hợp. Xem các điều kiện hiện hành ở <a th:href="@{/policies}">chính sách mua bán và đổi trả</a>.</p>
+            </div>
+            <div th:case="'disputes'">
+                <p>Khi phát sinh vấn đề, hãy ghi lại mã đơn hoặc thông tin sản phẩm và gửi yêu cầu mô tả rõ sự việc qua <a th:href="@{/help}">Trung tâm trợ giúp</a>. Nhân viên hỗ trợ xử lý theo quy trình của dự án.</p>
+            </div>
+            <div th:case="'payments'">
+                <section id="cod"><h2>Thanh toán khi nhận hàng (COD)</h2><p>Chọn COD lúc đặt hàng để thử luồng thanh toán khi nhận hàng.</p></section>
+                <section id="bank"><h2>Chuyển khoản ngân hàng</h2><p>Đây là phương thức mô phỏng trong đơn hàng. Không chuyển tiền thật để kiểm thử.</p></section>
+                <section id="momo"><h2>Ví điện tử MoMo</h2><p>Tùy chọn MoMo dùng để mô phỏng phương thức thanh toán. Dự án không xử lý giao dịch MoMo thật.</p></section>
+                <section id="card"><h2>Thẻ tín dụng</h2><p>Thanh toán bằng thẻ chưa được tích hợp trong dự án.</p></section>
+            </div>
+            <div th:case="'shipping'">
+                <section id="standard"><h2>Giao hàng tiêu chuẩn</h2><p>Phí vận chuyển dự kiến là 30.000 ₫ mỗi người bán. Tổng phí được hiển thị khi đặt hàng.</p></section>
+                <section id="express"><h2>Giao hàng nhanh</h2><p>Bản demo chưa cung cấp tùy chọn giao hàng nhanh riêng.</p></section>
+                <section id="urgent"><h2>Giao hàng hỏa tốc</h2><p>Bản demo chưa cung cấp dịch vụ giao hàng hỏa tốc.</p></section>
+                <section id="tracking"><h2>Tra cứu vận đơn</h2><p>Kiểm tra trạng thái trong <a th:href="@{/orders}">Đơn hàng của tôi</a>. Dự án chưa kết nối hệ thống tra cứu của đơn vị vận chuyển.</p></section>
+            </div>
+        </div>
+    </article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

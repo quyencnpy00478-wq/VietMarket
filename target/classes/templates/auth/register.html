@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đăng ký')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-auth-wrap">
+    <div class="vm-auth-card" style="max-width:520px">
+        <div class="vm-auth-head">
+            <div class="vm-auth-icon" aria-hidden="true">
+                <i class="bi bi-person-plus"></i>
+            </div>
+            <div>
+                <h1>Tạo tài khoản</h1>
+                <p class="sub">Đăng ký miễn phí để mua bán và trao đổi hàng hóa</p>
+            </div>
+        </div>
+
+        <div class="vm-auth-alerts">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+        </div>
+
+        <form th:action="@{/register}" method="post" th:object="${registerForm}">
+            <div class="vm-form-group">
+                <label class="vm-label" for="fullName">Họ và tên <span class="req">*</span></label>
+                <input type="text" id="fullName" required minlength="2" maxlength="100" pattern="[\p{L}\p{M} .’&#39;\-]*\p{L}[\p{L}\p{M} .’&#39;\-]*" title="Họ tên phải có chữ cái và không chứa chữ số" th:field="*{fullName}" class="vm-input"
+                       th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'"
+                       placeholder="Nguyễn Văn A" autocomplete="name">
+                <span class="vm-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+            </div>
+
+            <div class="vm-form-group">
+                <label class="vm-label" for="email">Email <span class="req">*</span></label>
+                <input type="email" id="email" required maxlength="150" th:field="*{email}" class="vm-input"
+                       th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'"
+                       placeholder="email@example.com" autocomplete="email">
+                <span class="vm-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+            </div>
+
+            <div class="vm-form-group">
+                <label class="vm-label" for="phone">Số điện thoại <span class="req">*</span></label>
+                <input type="text" id="phone" required inputmode="tel" pattern="(0|\+84)[0-9]{9,10}" title="Nhập số điện thoại hợp lệ" th:field="*{phone}" class="vm-input"
+                       th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'"
+                       placeholder="0912345678" autocomplete="tel">
+                <span class="vm-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+            </div>
+
+            <div class="vm-form-group">
+                <label class="vm-label" for="province">Tỉnh / Thành phố</label>
+                <select id="province" th:field="*{province}" class="vm-select">
+                    <option value="">-- Chọn tỉnh/thành phố --</option>
+                    <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"></option>
+                </select>
+                <span class="vm-hint">Dùng để gợi ý "sản phẩm gần bạn" trên trang chủ.</span>
+            </div>
+
+            <div class="vm-form-group">
+                <label class="vm-label" for="password">Mật khẩu <span class="req">*</span></label>
+                <div class="vm-input-wrap">
+                    <input type="password" id="password" required minlength="8" maxlength="60" th:field="*{password}" class="vm-input"
+                           th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
+                           placeholder="Ít nhất 8 ký tự" autocomplete="new-password">
+                    <button type="button" class="vm-pw-toggle" data-pw-target="password"
+                            aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện hoặc ẩn mật khẩu">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span class="vm-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+            </div>
+
+            <div class="vm-form-group">
+                <label class="vm-label" for="confirmPassword">Xác nhận mật khẩu <span class="req">*</span></label>
+                <div class="vm-input-wrap">
+                    <input type="password" id="confirmPassword" required minlength="8" maxlength="60" th:field="*{confirmPassword}" class="vm-input"
+                           th:classappend="${#fields.hasErrors('confirmPassword')} ? 'is-invalid'"
+                           placeholder="Nhập lại mật khẩu" autocomplete="new-password">
+                    <button type="button" class="vm-pw-toggle" data-pw-target="confirmPassword"
+                            aria-label="Hiện mật khẩu" aria-pressed="false" title="Hiện hoặc ẩn mật khẩu">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <span class="vm-error" th:if="${#fields.hasErrors('confirmPassword')}"
+                      th:errors="*{confirmPassword}"></span>
+            </div>
+
+            <button type="submit" class="vm-btn vm-btn-block vm-btn-lg" data-loading-text="Đang tạo tài khoản…">
+                <i class="bi bi-check-circle"></i> Đăng ký tài khoản
+            </button>
+        </form>
+
+        <div class="vm-auth-divider"><span>hoặc</span></div>
+
+        <a th:href="@{/auth/google}" class="vm-btn vm-btn-outline vm-btn-block vm-google-button">
+            <i class="bi bi-google" aria-hidden="true"></i> Đăng ký bằng Google
+        </a>
+
+        <div class="vm-auth-links center">
+            <span>Đã có tài khoản? <a href="/login" class="vm-auth-link-accent">Đăng nhập</a></span>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

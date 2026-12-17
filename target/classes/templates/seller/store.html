@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Thông tin cửa hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: sellerSide('store')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-gear"></i> Thông tin cửa hàng</h2>
+                </div>
+
+                <div class="vm-card" style="max-width:640px">
+                    <p style="color:#757575;font-size:13.5px;margin:0 0 20px">
+                        Thông tin này hiển thị cho người mua khi họ xem sản phẩm của bạn.
+                    </p>
+
+                    <form th:action="@{/seller/store}" method="post">
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="fullName">Tên cửa hàng / Tên người bán <span class="req">*</span></label>
+                            <input type="text" id="fullName" name="fullName" class="vm-input" required
+                                   th:value="${currentUser.fullName}">
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="phone">Số điện thoại liên hệ <span class="req">*</span></label>
+                            <input type="text" id="phone" name="phone" class="vm-input" required
+                                   th:value="${currentUser.phone}">
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="province">Tỉnh / Thành phố</label>
+                            <select id="province" name="province" class="vm-select">
+                                <option value="">-- Chọn --</option>
+                                <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"
+                                        th:selected="${currentUser.province == p}"></option>
+                            </select>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="bio">Mô tả cửa hàng</label>
+                            <textarea id="bio" name="bio" class="vm-textarea"
+                                      placeholder="Giới thiệu về cửa hàng, mặt hàng chính, cam kết bảo hành..."
+                                      th:text="${currentUser.bio}"></textarea>
+                        </div>
+                        <button type="submit" class="vm-btn vm-btn-lg">
+                            <i class="bi bi-check-circle"></i> Lưu thông tin
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Theo dõi hoàn tiền')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <th:block sec:authorize="hasRole('ADMIN')">
+                <aside th:replace="~{fragments/layout :: adminSide('refunds')}"></aside>
+            </th:block>
+            <th:block sec:authorize="!hasRole('ADMIN')">
+                <aside th:replace="~{fragments/layout :: csSide('refunds')}"></aside>
+            </th:block>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-cash-coin"></i> Theo dõi hoàn tiền</h2>
+                </div>
+
+                <div class="vm-card" style="padding:12px 14px;margin-bottom:16px;background:#fff8e1;border-left:3px solid #f39c12">
+                    <div style="font-size:13px;color:#7a5c00">
+                        <i class="bi bi-shield-lock"></i>
+                        Người bán duyệt trả hàng và xác nhận đã trả tiền cho người mua trong chi tiết đơn hàng.
+                    </div>
+                </div>
+
+                <form action="/cs/returns/refunds" method="get" class="vm-card" style="padding:14px;margin-bottom:16px">
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                        <div class="vm-form-group" style="flex:2;min-width:220px;margin:0">
+                            <label class="vm-label">Tìm kiếm</label>
+                            <input class="vm-input" type="text" name="q" th:value="${q}" placeholder="Mã hoàn tiền, mã đơn, tên khách...">
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:160px;margin:0">
+                            <label class="vm-label">Trạng thái</label>
+                            <select class="vm-select" name="status">
+                                <option value="">Tất cả</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${status == s.name()}">—</option>
+                            </select>
+                        </div>
+                        <button class="vm-btn" type="submit"><i class="bi bi-search"></i> Lọc</button>
+                        <a href="/cs/returns/refunds" class="vm-btn vm-btn-gray">Xóa lọc</a>
+                    </div>
+                </form>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr><th>Mã</th><th>Đơn hàng</th><th>Khách</th><th>Số tiền</th><th>Lý do</th>
+                                <th>Trạng thái</th><th>Người đề nghị</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${refunds.totalElements == 0}">
+                                <td colspan="7" class="vm-empty">Chưa có yêu cầu hoàn tiền nào.</td>
+                            </tr>
+                            <tr th:each="rf : ${refunds.content}">
+                                <td style="font-weight:600" th:text="${rf.code}">RF</td>
+                                <td><a th:href="@{/cs/orders/{id}(id=${rf.order.id})}" th:text="${rf.order.code}">VM</a></td>
+                                <td th:text="${rf.customer.fullName}">Khách</td>
+                                <td style="font-weight:600;color:#e67e22"
+                                    th:text="${#numbers.formatDecimal(rf.amount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</td>
+                                <td style="max-width:180px" th:text="${rf.reason}">reason</td>
+                                <td><span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(rf.status.name())}"
+                                          th:text="${rf.status.label}">—</span></td>
+                                <td th:text="${rf.requestedBy.fullName}">NV</td>
+
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${refunds.totalPages > 1}">
+                    <a th:if="${refunds.hasPrevious()}" th:href="@{/cs/returns/refunds(q=${q}, status=${status}, page=${refunds.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, refunds.totalPages - 1)}">
+                        <a th:if="${i >= refunds.number - 2 and i <= refunds.number + 2}"
+                           th:href="@{/cs/returns/refunds(q=${q}, status=${status}, page=${i})}"
+                           th:text="${i + 1}" th:classappend="${i == refunds.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${refunds.hasNext()}" th:href="@{/cs/returns/refunds(q=${q}, status=${status}, page=${refunds.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

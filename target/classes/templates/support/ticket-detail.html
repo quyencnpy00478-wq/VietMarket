@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết yêu cầu hỗ trợ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: userSide('support')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2>
+                        <i class="bi bi-ticket-detailed"></i>
+                        <span th:text="${ticket.code}">TK</span>
+                    </h2>
+                    <a href="/support" class="vm-btn vm-btn-sm vm-btn-gray">
+                        <i class="bi bi-arrow-left"></i> Danh sách
+                    </a>
+                </div>
+
+                <!-- Thông tin chung -->
+                <div class="vm-card" style="padding:20px;margin-bottom:16px">
+                    <h3 style="margin:0 0 12px;font-size:19px" th:text="${ticket.subject}">Tiêu đề</h3>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+                        <span class="vm-badge" th:classappend="'vm-badge-' + ${ticket.status.css}"
+                              th:text="${ticket.status.label}">Trạng thái</span>
+                        <span class="vm-badge vm-badge-secondary" th:text="${ticket.category.name}">Loại</span>
+                        <span class="vm-badge" th:classappend="'vm-badge-' + ${ticket.priority.css}"
+                              th:text="'Ưu tiên: ' + ${ticket.priority.label}">Ưu tiên</span>
+                        <span th:if="${ticket.overdue}" class="vm-badge vm-badge-danger">Quá hạn xử lý</span>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;font-size:14px">
+                        <div>
+                            <div style="color:#888;font-size:12px">Ngày gửi</div>
+                            <div th:text="${#temporals.format(ticket.createdAt, 'dd/MM/yyyy HH:mm')}">—</div>
+                        </div>
+                        <div>
+                            <div style="color:#888;font-size:12px">Hạn xử lý</div>
+                            <div th:text="${ticket.dueAt != null} ? ${#temporals.format(ticket.dueAt, 'dd/MM/yyyy HH:mm')} : '—'">—</div>
+                        </div>
+                        <div>
+                            <div style="color:#888;font-size:12px">Nhân viên phụ trách</div>
+                            <div th:text="${ticket.assignedTo != null} ? ${ticket.assignedTo.fullName} : 'Chưa phân công'">—</div>
+                        </div>
+                        <div th:if="${ticket.order != null}">
+                            <div style="color:#888;font-size:12px">Đơn hàng liên quan</div>
+                            <a th:href="@{/orders/{id}(id=${ticket.order.id})}" th:text="${ticket.order.code}"
+                               style="font-weight:600">Mã đơn</a>
+                        </div>
+                    </div>
+
+                    <div th:if="${ticket.description != null}" style="margin-top:16px;padding-top:16px;border-top:1px solid #eee">
+                        <div style="color:#888;font-size:12px;margin-bottom:6px">Nội dung bạn đã gửi</div>
+                        <div th:text="${ticket.description}" style="white-space:pre-wrap;line-height:1.65"></div>
+                    </div>
+                </div>
+
+                <!-- Tệp đính kèm -->
+                <div th:if="${!#lists.isEmpty(attachments)}" class="vm-card" style="padding:18px;margin-bottom:16px">
+                    <h4 style="margin:0 0 12px;font-size:15px"><i class="bi bi-paperclip"></i> Tệp minh chứng</h4>
+                    <div style="display:flex;gap:12px;flex-wrap:wrap">
+                        <div th:each="a : ${attachments}">
+                            <a th:href="${a.fileUrl}" target="_blank">
+                                <img th:if="${a.contentType != null and #strings.startsWith(a.contentType,'image/')}"
+                                     th:src="${a.fileUrl}" alt="minh chứng"
+                                     style="width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb">
+                                <span th:unless="${a.contentType != null and #strings.startsWith(a.contentType,'image/')}"
+                                      class="vm-badge vm-badge-secondary">
+                                    <i class="bi bi-file-earmark"></i>
+                                    <span th:text="${a.fileName}">tệp</span>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trao đổi -->
+                <div class="vm-card" style="padding:20px;margin-bottom:16px">
+                    <h4 style="margin:0 0 16px;font-size:15px"><i class="bi bi-chat-left-text"></i> Trao đổi với bộ phận hỗ trợ</h4>
+
+                    <div th:if="${#lists.isEmpty(messages)}" class="vm-empty" style="padding:20px">
+                        Chưa có trao đổi nào. Nhân viên hỗ trợ sẽ phản hồi sớm.
+                    </div>
+
+                    <div th:each="m : ${messages}" style="margin-bottom:14px">
+                        <div style="display:flex;gap:10px;align-items:flex-start">
+                            <div style="width:34px;height:34px;border-radius:50%;background:#eef2ff;color:#4f46e5;
+                                        display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700"
+                                 th:text="${#strings.substring(m.sender.fullName,0,1)}">A</div>
+                            <div style="flex:1">
+                                <div style="display:flex;gap:8px;align-items:baseline;flex-wrap:wrap">
+                                    <strong th:text="${m.sender.fullName}">Tên</strong>
+                                    <span th:if="${m.sender.customerService}" class="vm-badge vm-badge-info"
+                                          style="font-size:10px">Nhân viên hỗ trợ</span>
+                                    <span style="font-size:12px;color:#999"
+                                          th:text="${#temporals.format(m.createdAt, 'dd/MM/yyyy HH:mm')}">giờ</span>
+                                </div>
+                                <div th:text="${m.content}"
+                                     style="margin-top:4px;background:#f8fafc;padding:10px 14px;border-radius:10px;
+                                            white-space:pre-wrap;line-height:1.6"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Form trả lời -->
+                    <form th:if="${canReply}" th:action="@{/support/{id}/reply(id=${ticket.id})}" method="post"
+                          style="margin-top:18px;padding-top:18px;border-top:1px solid #eee">
+                        <label class="vm-label">Phản hồi của bạn</label>
+                        <textarea class="vm-textarea" name="content" rows="3" maxlength="4000" required
+                                  placeholder="Nhập nội dung cần trao đổi thêm..."></textarea>
+                        <button type="submit" class="vm-btn" style="margin-top:10px">
+                            <i class="bi bi-send"></i> Gửi phản hồi
+                        </button>
+                    </form>
+                    <div th:unless="${canReply}" class="vm-alert vm-alert-info" style="margin-top:16px">
+                        <i class="bi bi-lock"></i> Yêu cầu này đã kết thúc, không thể gửi thêm phản hồi.
+                    </div>
+                </div>
+
+                <!-- Đính kèm thêm -->
+                <div th:if="${canReply}" class="vm-card" style="padding:18px;margin-bottom:16px">
+                    <h4 style="margin:0 0 10px;font-size:15px"><i class="bi bi-paperclip"></i> Đính kèm ảnh/video minh chứng</h4>
+                    <form th:action="@{/support/{id}/attach(id=${ticket.id})}" method="post"
+                          enctype="multipart/form-data" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                        <input class="vm-input" type="file" name="file" accept="image/*,video/*" required
+                               style="flex:1;min-width:220px">
+                        <button type="submit" class="vm-btn vm-btn-gray">
+                            <i class="bi bi-upload"></i> Tải lên
+                        </button>
+                    </form>
+                    <div class="vm-form-hint">Ảnh hoặc video, tối đa 10MB</div>
+                </div>
+
+                <!-- Đánh giá CSKH -->
+                <div th:if="${canRate}" class="vm-card" style="padding:20px;margin-bottom:16px;border:2px solid #fde68a;background:#fffbeb">
+                    <h4 style="margin:0 0 6px;font-size:15px"><i class="bi bi-star-fill" style="color:#f59e0b"></i>
+                        Đánh giá chất lượng hỗ trợ</h4>
+                    <p style="margin:0 0 14px;font-size:13px;color:#78716c">
+                        Yêu cầu đã được giải quyết. Bạn hài lòng với cách xử lý chứ?
+                    </p>
+                    <form th:action="@{/support/{id}/rate(id=${ticket.id})}" method="post">
+                        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+                            <label th:each="i : ${#numbers.sequence(1,5)}"
+                                   style="cursor:pointer;display:flex;align-items:center;gap:5px;
+                                          padding:8px 14px;border:1px solid #e5e7eb;border-radius:10px;background:#fff">
+                                <input type="radio" name="rating" th:value="${i}" th:checked="${i == 5}" required>
+                                <span th:text="${i} + ' ★'">5 ★</span>
+                            </label>
+                        </div>
+                        <textarea class="vm-textarea" name="comment" rows="2" maxlength="500"
+                                  placeholder="Nhận xét của bạn (không bắt buộc)"></textarea>
+                        <button type="submit" class="vm-btn" style="margin-top:10px">
+                            <i class="bi bi-send-check"></i> Gửi đánh giá
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Đã đánh giá -->
+                <div th:if="${ticket.satisfactionRating != null}" class="vm-card" style="padding:18px;margin-bottom:16px">
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <span style="font-size:22px;color:#f59e0b"
+                              th:text="${ticket.stars}">★★★★★</span>
+                        <strong th:text="${ticket.satisfactionRating} + '/5 sao'">5/5</strong>
+                    </div>
+                    <div th:if="${ticket.satisfactionComment != null}" th:text="${ticket.satisfactionComment}"
+                         style="margin-top:8px;color:#555;font-style:italic"></div>
+                </div>
+
+                <!-- Đóng yêu cầu -->
+                <div th:if="${canReply}" style="display:flex;gap:10px">
+                    <form th:action="@{/support/{id}/close(id=${ticket.id})}" method="post"
+                          onsubmit="return confirm('Đóng yêu cầu này? Bạn sẽ không gửi thêm phản hồi được.')">
+                        <button type="submit" class="vm-btn vm-btn-gray">
+                            <i class="bi bi-check2-circle"></i> Đã giải quyết — Đóng yêu cầu
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sản phẩm yêu thích')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-heart-fill" style="color:#ee4d2d"></i> Sản phẩm yêu thích</h2>
+            <span style="font-size:13.5px;color:#757575"
+                  th:text="${products.size()} + ' sản phẩm'">0 sản phẩm</span>
+        </div>
+
+        <div class="vm-card vm-empty" th:if="${products.isEmpty()}">
+            <i class="bi bi-heart"></i>
+            <h3>Chưa có sản phẩm yêu thích</h3>
+            <p>Nhấn nút "Yêu thích" ở trang sản phẩm để lưu lại những món bạn quan tâm.</p>
+            <a href="/products" class="vm-btn vm-btn-lg"><i class="bi bi-grid"></i> Khám phá sản phẩm</a>
+        </div>
+
+        <div class="vm-grid" th:if="${!products.isEmpty()}">
+            <th:block th:each="p : ${products}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

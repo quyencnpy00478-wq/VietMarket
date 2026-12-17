@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hội thoại')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash vm-cs-chat-layout">
+            <aside th:replace="~{fragments/layout :: csSide('chat')}"></aside>
+
+            <div>
+                <div class="vm-section-title vm-cs-chat-heading">
+                    <h2><i class="bi bi-chat-dots"></i> <span th:text="${other.fullName}">Tên</span></h2>
+                    <a href="/cs/chat" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Tất cả hội thoại</a>
+                </div>
+
+                <div class="vm-cs-chat-grid vm-cs-chat-room">
+                    <aside class="vm-card vm-cs-chat-panel vm-cs-chat-list" aria-label="Danh sách hội thoại">
+                        <h3 class="vm-cs-chat-panel-title"><i class="bi bi-inbox"></i> Hội thoại</h3>
+                        <div class="vm-cs-chat-scroll">
+                            <a th:each="c : ${conversations}"
+                               th:with="peer=${c.user1.email == #authentication.name ? c.user2 : c.user1}"
+                               th:href="@{/cs/chat/{id}(id=${c.id})}"
+                               th:attr="aria-current=${c.id == conversation.id ? 'page' : null}"
+                               class="vm-cs-chat-contact">
+                                <span class="vm-cs-chat-avatar" aria-hidden="true"
+                                      th:text="${#strings.toUpperCase(#strings.substring(peer.fullName,0,1))}">U</span>
+                                <span class="vm-cs-chat-contact-info">
+                                    <strong th:text="${peer.fullName}">Tên</strong>
+                                    <small th:text="${c.lastMessageAt == null ? 'Chưa có tin nhắn' : #temporals.format(c.lastMessageAt, 'dd/MM HH:mm')}">—</small>
+                                </span>
+                            </a>
+                        </div>
+                    </aside>
+
+                    <section class="vm-card vm-cs-chat-panel vm-cs-chat-thread" aria-label="Nội dung cuộc trò chuyện">
+                        <div class="vm-cs-chat-contact vm-cs-chat-thread-header">
+                            <span class="vm-cs-chat-avatar" aria-hidden="true"
+                                  th:text="${#strings.toUpperCase(#strings.substring(other.fullName,0,1))}">U</span>
+                            <div class="vm-cs-chat-contact-info">
+                                <strong th:text="${other.fullName}">Tên</strong>
+                                <small th:text="${other.email}">Email</small>
+                            </div>
+                        </div>
+
+                        <div id="staff-chat-messages" class="vm-cs-chat-messages" tabindex="0" aria-label="Tin nhắn">
+                            <div th:if="${#lists.isEmpty(messages)}" class="vm-empty">Chưa có tin nhắn. Hãy gửi lời chào!</div>
+                            <div th:each="m : ${messages}" class="vm-support-message"
+                                 th:classappend="${m.sender.email == #authentication.name} ? 'vm-support-message-own' : ''">
+                                <div class="vm-support-message-group">
+                                    <div class="vm-support-message-bubble" th:text="${m.content}">Tin nhắn</div>
+                                    <div class="vm-support-message-meta"
+                                         th:text="${#temporals.format(m.createdAt, 'HH:mm dd/MM')} + (${m.read} ? ' ✓✓' : ' ✓')">—</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <form th:action="@{/cs/chat/{id}/send(id=${conversation.id})}" method="post"
+                              class="vm-cs-chat-compose">
+                            <input class="vm-input" type="text" name="content" maxlength="2000" required
+                                   placeholder="Nhập tin nhắn…" aria-label="Nội dung tin nhắn" autocomplete="off">
+                            <button class="vm-btn" type="submit"><i class="bi bi-send"></i> Gửi</button>
+                        </form>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    const staffMessages = document.getElementById('staff-chat-messages');
+    staffMessages.scrollTop = staffMessages.scrollHeight;
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết tài khoản')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('users')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-person-badge"></i> <span th:text="${targetUser.fullName}">Chi tiết tài khoản</span></h2>
+                    <a href="/admin/users" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách tài khoản</a>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1.1fr .9fr;gap:18px;margin-bottom:18px" class="vm-admin-two-col">
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Thông tin tài khoản</h3>
+                        <div class="vm-kv-list">
+                            <div><span>Email</span><strong th:text="${targetUser.email}">email</strong></div>
+                            <div><span>Số điện thoại</span><strong th:text="${targetUser.phone}">phone</strong></div>
+                            <div><span>Tỉnh/Thành</span><strong th:text="${targetUser.province ?: '—'}">—</strong></div>
+                            <div><span>Vai trò</span><strong th:text="${targetUser.role.name}">USER</strong></div>
+                            <div><span>Trạng thái</span>
+                                <span class="vm-tag" th:classappend="${targetUser.enabled} ? 'vm-tag-available' : 'vm-tag-cancelled'"
+                                      th:text="${targetUser.enabled} ? 'Đang hoạt động' : 'Đã bị khóa'">Hoạt động</span>
+                            </div>
+                            <div><span>Đơn mua / Đơn bán</span><strong th:text="${buyerOrdersCount} + ' / ' + ${sellerOrdersCount}">0 / 0</strong></div>
+                            <div><span>Sản phẩm đang hiển thị</span><strong th:text="${publishedCount}">0</strong></div>
+                            <div><span>Lượt yêu thích</span><strong th:text="${favoriteCount}">0</strong></div>
+                        </div>
+
+                        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px" th:if="${targetUser.role.name != 'ADMIN'}">
+                            <form th:action="@{'/admin/users/' + ${targetUser.id} + '/toggle'}" method="post">
+                                <input type="hidden" name="redirectTo" th:value="'/admin/users/' + ${targetUser.id}">
+                                <button type="submit" class="vm-btn vm-btn-sm"
+                                        th:classappend="${targetUser.enabled} ? 'vm-btn-gray' : 'vm-btn-green'"
+                                        th:attr="data-confirm=${targetUser.enabled} ? 'Khóa tài khoản này?' : 'Mở khóa tài khoản này?'">
+                                    <i class="bi" th:classappend="${targetUser.enabled} ? 'bi-lock' : 'bi-unlock'"></i>
+                                    <span th:text="${targetUser.enabled} ? 'Khóa tài khoản' : 'Mở khóa tài khoản'">Khóa</span>
+                                </button>
+                            </form>
+
+
+
+                            <form th:if="${targetUser.enabled and (targetUser.effectiveAccountStatus.name() == 'APPROVED' or targetUser.effectiveAccountStatus.name() == 'BANNED')}"
+                                  th:action="@{/admin/users/{id}/ban(id=${targetUser.id})}" method="post">
+                                <input type="hidden" name="banned" th:value="${targetUser.effectiveAccountStatus.name() != 'BANNED'}">
+                                <label>Lý do <input name="reason" required maxlength="450" class="vm-input"></label>
+                                <button class="vm-btn" type="submit"
+                                        th:attr="data-confirm=${targetUser.effectiveAccountStatus.name() == 'BANNED'} ? 'Gỡ lệnh cấm cho tài khoản này?' : 'Cấm tài khoản này?'"
+                                        th:text="${targetUser.effectiveAccountStatus.name() == 'BANNED' ? 'Gỡ lệnh cấm' : 'Cấm tài khoản'}"></button>
+                            </form>
+
+                            <!-- Cấp / thu hồi quyền nhân viên chăm sóc khách hàng -->
+                            <form th:if="${targetUser.role.name != 'ADMIN' and targetUser.role.name != 'CUSTOMER_SERVICE'}"
+                                  th:action="@{'/admin/users/' + ${targetUser.id} + '/grant-cs'}" method="post">
+                                <button type="submit" class="vm-btn vm-btn-sm vm-btn-outline"
+                                        data-confirm="Cấp quyền nhân viên chăm sóc khách hàng cho tài khoản này?">
+                                    <i class="bi bi-headset"></i> Cấp quyền CSKH
+                                </button>
+                            </form>
+                            <form th:if="${targetUser.role.name == 'CUSTOMER_SERVICE'}"
+                                  th:action="@{'/admin/users/' + ${targetUser.id} + '/revoke-cs'}" method="post">
+                                <button type="submit" class="vm-btn vm-btn-sm vm-btn-outline"
+                                        data-confirm="Thu hồi quyền CSKH và hạ tài khoản về CUSTOMER?">
+                                    <i class="bi bi-person-dash"></i> Thu hồi quyền CSKH
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <section class="vm-card" th:if="${!careNotes.isEmpty()}">
+                        <h3>Ghi chú và đề xuất từ CSKH</h3>
+                        <p th:each="note : ${careNotes}" th:text="${note.note}"></p>
+                    </section>
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                            <i class="bi bi-shop"></i> Thông tin gian hàng
+                        </h3>
+                        <form th:action="@{'/admin/users/' + ${targetUser.id} + '/store'}" method="post">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="storeName">Tên gian hàng</label>
+                                <input type="text" id="storeName" name="storeName" class="vm-input" required
+                                       th:value="${targetUser.storeName}" placeholder="Chưa có tên gian hàng">
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="businessAddress">Địa chỉ kinh doanh / lấy hàng</label>
+                                <input type="text" id="businessAddress" name="businessAddress" class="vm-input"
+                                       th:value="${targetUser.businessAddress}" placeholder="Chưa cập nhật">
+                            </div>
+                            <button type="submit" class="vm-btn vm-btn-sm"><i class="bi bi-check-lg"></i> Lưu thông tin gian hàng</button>
+                        </form>
+
+                        <div th:if="${latestApplication != null}" style="margin-top:16px;padding-top:14px;border-top:1px solid #e2e8f0">
+                            <div style="font-size:12.5px;color:#64748b;margin-bottom:6px">Hồ sơ đăng ký người bán gần nhất:</div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                                <span class="vm-tag"
+                                      th:classappend="${latestApplication.status.name() == 'PENDING'} ? 'vm-tag-pending' : (${latestApplication.status.name() == 'APPROVED'} ? 'vm-tag-completed' : 'vm-tag-cancelled')"
+                                      th:text="${latestApplication.status.label}">Chờ</span>
+                                <a th:href="@{'/admin/seller-applications/' + ${latestApplication.id}}" class="vm-btn vm-btn-sm vm-btn-outline">
+                                    Xem hồ sơ #<span th:text="${latestApplication.id}">1</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sổ địa chỉ (che bớt PII nhạy cảm) -->
+                <div class="vm-card" style="margin-bottom:18px" th:if="${!addresses.isEmpty()}">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Sổ địa chỉ (đã che thông tin nhạy cảm)</h3>
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr><th>Người nhận</th><th>SĐT (che)</th><th>Khu vực</th><th>Mặc định</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${addresses}">
+                                <td th:text="${a.fullName}">Tên</td>
+                                <td th:text="${T(com.vietmarket.controller.AdminBadgeAdvice).maskPhone(a.phone)}">091****678</td>
+                                <td th:text="${T(com.vietmarket.controller.AdminBadgeAdvice).maskAddress(a.detail, a.ward, a.district, a.province)}">Địa chỉ</td>
+                                <td th:text="${a.defaultAddress ? 'Mặc định' : '—'}">—</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sản phẩm của người dùng -->
+                <div class="vm-card" th:if="${!products.isEmpty()}">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">Sản phẩm đã đăng</h3>
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead><tr><th>Sản phẩm</th><th>Giá</th><th>Số lượng</th><th>Trạng thái</th><th></th></tr></thead>
+                            <tbody>
+                            <tr th:each="p : ${products}">
+                                <td th:text="${p.name}">SP</td>
+                                <td class="vm-money" th:text="${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                                <td th:text="${p.quantity}">1</td>
+                                <td><span class="vm-tag" th:text="${p.status.label}">Trạng thái</span></td>
+                                <td><a th:href="@{'/admin/products/' + ${p.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Quản lý</a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

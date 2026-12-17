@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yêu cầu hỗ trợ chuyển cấp')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('support-tickets')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-ticket-detailed"></i> Yêu cầu hỗ trợ chuyển cấp</h2>
+                    <a href="/admin/support/staff" class="vm-btn vm-btn-sm vm-btn-gray">
+                        <i class="bi bi-arrow-left"></i> Về quản lý CSKH
+                    </a>
+                </div>
+
+                <div class="vm-alert vm-alert-info" style="margin-bottom:16px">
+                    <i class="bi bi-info-circle"></i>
+                    Đây là các yêu cầu nhân viên CSKH đã chuyển lên vì vượt thẩm quyền
+                    (hoàn tiền lớn, khóa tài khoản, tranh chấp phức tạp...).
+                </div>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Tiêu đề</th>
+                                <th>Khách hàng</th>
+                                <th>Ưu tiên</th>
+                                <th>Ngày tạo</th>
+                                <th class="vm-table-col-actions">Xử lý</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(tickets.content)}">
+                                <td colspan="6" class="vm-empty">
+                                    <i class="bi bi-check2-circle" style="font-size:30px;display:block;margin-bottom:8px;opacity:.4"></i>
+                                    Không có yêu cầu nào đang chờ Admin xử lý.
+                                </td>
+                            </tr>
+                            <tr th:each="t : ${tickets.content}">
+                                <td>
+                                    <a th:href="@{/cs/tickets/{id}(id=${t.id})}" th:text="${t.code}"
+                                       style="font-weight:700;font-family:monospace">TK</a>
+                                </td>
+                                <td th:text="${t.subject}" style="max-width:300px;font-weight:600">Tiêu đề</td>
+                                <td>
+                                    <div th:text="${t.customer.fullName}">Tên</div>
+                                    <div style="font-size:12px;color:#888" th:text="${t.customer.email}">email</div>
+                                </td>
+                                <td>
+                                    <span class="vm-badge" th:classappend="'vm-badge-' + ${t.priority.css}"
+                                          th:text="${t.priority.label}">Ưu tiên</span>
+                                </td>
+                                <td th:text="${#temporals.format(t.createdAt, 'dd/MM/yyyy HH:mm')}">Ngày</td>
+                                <td class="vm-table-col-actions">
+                                    <form th:action="@{/admin/support/tickets/{id}/resolve(id=${t.id})}" method="post"
+                                          class="vm-table-actions">
+                                        <input class="vm-input" type="text" name="note" placeholder="Ghi chú xử lý"
+                                               style="width:190px;min-height:32px;padding:4px 10px;font-size:13px">
+                                        <button type="submit" class="vm-btn vm-btn-sm">Giải quyết</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Phân trang -->
+                <div th:if="${tickets.totalPages > 1}" style="display:flex;gap:8px;margin-top:16px;justify-content:center">
+                    <a th:each="i : ${#numbers.sequence(0, tickets.totalPages - 1)}"
+                       th:href="@{/admin/support/tickets(page=${i})}"
+                       class="vm-btn vm-btn-sm"
+                       th:classappend="${i == tickets.number} ? '' : 'vm-btn-gray'"
+                       th:text="${i + 1}">1</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Kiểm duyệt hội thoại')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('conversations')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-chat-dots"></i> Hội thoại &amp; Kiểm duyệt tin nhắn</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' hội thoại'">0</span>
+                </div>
+
+                <form method="get" action="/admin/conversations" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm theo tên/email người tham gia hoặc tên sản phẩm...">
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Tìm</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${conversations.isEmpty()}">
+                    <i class="bi bi-chat-dots"></i>
+                    <h3>Chưa có hội thoại nào</h3>
+                </div>
+
+                <div class="vm-card" th:if="${!conversations.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Thành viên 1</th>
+                                <th>Thành viên 2</th>
+                                <th>Sản phẩm đính kèm</th>
+                                <th>Số tin nhắn</th>
+                                <th>Cập nhật cuối</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${conversations}">
+                                <td><strong th:text="'#' + ${c.id}">#1</strong></td>
+                                <td>
+                                    <div th:text="${c.user1.fullName}">U1</div>
+                                    <div style="font-size:11.5px;color:#64748b" th:text="${c.user1.email}">e1</div>
+                                </td>
+                                <td>
+                                    <div th:text="${c.user2.fullName}">U2</div>
+                                    <div style="font-size:11.5px;color:#64748b" th:text="${c.user2.email}">e2</div>
+                                </td>
+                                <td style="font-size:12.5px" th:text="${c.product != null ? c.product.name : 'Hội thoại chung'}">SP</td>
+                                <td th:text="${messageCounts[c.id]}">0</td>
+                                <td style="font-size:12px;color:#64748b"
+                                    th:text="${c.lastMessageAt != null ? #temporals.format(c.lastMessageAt, 'dd/MM/yyyy HH:mm') : '—'}">—</td>
+                                <td><a th:href="@{'/admin/conversations/' + ${c.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Kiểm duyệt</a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

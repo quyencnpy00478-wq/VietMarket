@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tạo tài khoản CSKH')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('support-staff')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-person-plus"></i> Tạo tài khoản nhân viên CSKH</h2>
+                    <div class="vm-page-actions">
+                        <a th:href="@{/admin/support/staff}" class="vm-btn vm-btn-sm vm-btn-gray">
+                            <i class="bi bi-arrow-left"></i> Quay lại danh sách
+                        </a>
+                    </div>
+                </div>
+
+                <form th:action="@{/admin/support/staff/new}" th:object="${registerForm}" method="post" class="vm-card" style="max-width:720px">
+                    <ul class="vm-alert vm-alert-error" th:if="${#fields.hasAnyErrors()}" role="alert">
+                        <li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li>
+                    </ul>
+                    <div class="vm-form-grid-2">
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="csFullName">Họ và tên <span class="req">*</span></label>
+                            <input id="csFullName" th:field="*{fullName}" class="vm-input" required placeholder="Nguyễn Văn A">
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="csEmail">Email <span class="req">*</span></label>
+                            <input id="csEmail" th:field="*{email}" type="email" class="vm-input" required placeholder="cskh@vietmarket.vn">
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="csPhone">Số điện thoại <span class="req">*</span></label>
+                            <input id="csPhone" th:field="*{phone}" class="vm-input" required placeholder="0912345678">
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="csProvince">Tỉnh / Thành phố <span class="req">*</span></label>
+                            <select id="csProvince" th:field="*{province}" class="vm-select" required>
+                                <option th:each="province : ${provinces}" th:value="${province}" th:text="${province}"></option>
+                            </select>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="csPassword">Mật khẩu <span class="req">*</span></label>
+                            <input id="csPassword" name="password" type="password" class="vm-input" autocomplete="new-password" minlength="8" required>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="csConfirmPassword">Xác nhận mật khẩu <span class="req">*</span></label>
+                            <input id="csConfirmPassword" name="confirmPassword" type="password" class="vm-input" autocomplete="new-password" minlength="8" required>
+                        </div>
+                    </div>
+                    <div class="vm-page-actions">
+                        <button class="vm-btn vm-btn-lg" type="submit" data-loading-text="Đang tạo…">
+                            <i class="bi bi-check-circle"></i> Tạo tài khoản
+                        </button>
+                        <a th:href="@{/admin/support/staff}" class="vm-btn vm-btn-lg vm-btn-gray">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

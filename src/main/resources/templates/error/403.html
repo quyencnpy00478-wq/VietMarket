@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Không có quyền truy cập')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div class="vm-card vm-empty" style="margin:60px auto;max-width:620px">
+        <i class="bi bi-shield-lock" style="color:var(--vm-red)"></i>
+        <h3 style="font-size:22px;font-weight:800;color:var(--vm-text)">403 — Không có quyền truy cập</h3>
+        <p>
+            Tài khoản của bạn không được phép mở trang này.
+            <br>
+            <span th:if="${#authorization != null and #authorization.expression('isAuthenticated()')}">
+                Bạn đang đăng nhập với vai trò
+                <b th:text="${#authentication.authorities[0].authority}">USER</b>.
+            </span>
+        </p>
+        <p style="font-size:13px;color:#7a8699">
+            Trang quản trị <code>/admin</code> chỉ dành cho tài khoản <b>ADMIN</b>.
+        </p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+            <a href="/" class="vm-btn"><i class="bi bi-house"></i> Về trang chủ</a>
+            <a href="/products" class="vm-btn vm-btn-gray"><i class="bi bi-grid"></i> Xem sản phẩm</a>
+        </div>
+    </div>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

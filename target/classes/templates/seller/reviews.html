@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đánh giá')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: sellerSide('reviews')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-star"></i> Đánh giá từ người mua</h2>
+                    <span style="font-size:13.5px;color:#757575">
+                        Điểm uy tín: <strong style="color:#ee4d2d" th:text="${rating} + ' / 5'">0 / 5</strong>
+                        <span th:text="'(' + ${reviews.size()} + ' đánh giá)'">(0)</span>
+                    </span>
+                </div>
+
+                <div class="vm-card vm-empty" th:if="${reviews.isEmpty()}">
+                    <i class="bi bi-star"></i>
+                    <h3>Chưa có đánh giá nào</h3>
+                    <p>Đánh giá sẽ xuất hiện sau khi bạn hoàn tất đơn hàng với người mua.</p>
+                </div>
+
+                <div th:each="r : ${reviews}" class="vm-card" style="margin-bottom:12px">
+                    <div style="display:flex;gap:12px;align-items:flex-start">
+                        <div class="vm-avatar sm">
+                            <span th:text="${#strings.substring(r.reviewer.fullName, 0, 1)}">A</span>
+                        </div>
+                        <div style="flex:1">
+                            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+                                <strong style="font-size:13.5px" th:text="${r.reviewer.fullName}">Người đánh giá</strong>
+                                <span style="font-size:12px;color:#757575"
+                                      th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}">Ngày</span>
+                            </div>
+                            <div class="vm-stars" style="margin:4px 0">
+                                <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                                    <i class="bi" th:classappend="${i <= r.rating} ? 'bi-star-fill' : 'bi-star'"></i>
+                                </th:block>
+                            </div>
+                            <div style="font-size:13.5px;line-height:1.6" th:text="${r.comment}">Nhận xét</div>
+                            <div style="font-size:12px;color:#757575;margin-top:6px" th:if="${r.product != null}">
+                                <i class="bi bi-box-seam"></i>
+                                <a th:href="@{'/product/' + ${r.product.id}}" th:text="${r.product.name}">Sản phẩm</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

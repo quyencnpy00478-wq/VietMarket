@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yêu thích & Sổ địa chỉ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('engagement')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-bookmarks"></i> Yêu thích &amp; Sổ địa chỉ</h2>
+                    <span style="font-size:13px;color:#64748b"
+                          th:text="${favoriteTotal} + ' yêu thích • ' + ${addressTotal} + ' địa chỉ'">0 • 0</span>
+                </div>
+
+                <form method="get" action="/admin/engagement" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="hidden" name="tab" th:value="${tab}">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm theo email người dùng, sản phẩm hoặc tỉnh/thành...">
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Tìm</button>
+                    <a th:href="@{/admin/engagement(tab='favorites', q=${q})}" class="vm-btn vm-btn-sm"
+                       th:classappend="${tab != 'addresses'} ? '' : 'vm-btn-outline'">Yêu thích (<span th:text="${favoriteTotal}">0</span>)</a>
+                    <a th:href="@{/admin/engagement(tab='addresses', q=${q})}" class="vm-btn vm-btn-sm"
+                       th:classappend="${tab == 'addresses'} ? '' : 'vm-btn-outline'">Sổ địa chỉ (<span th:text="${addressTotal}">0</span>)</a>
+                </form>
+
+                <!-- Tab Favorites -->
+                <div th:if="${tab != 'addresses'}">
+                    <div class="vm-card vm-empty" th:if="${favorites.isEmpty()}">
+                        <i class="bi bi-heart"></i>
+                        <h3>Chưa có lượt yêu thích nào</h3>
+                    </div>
+                    <div class="vm-card" th:if="${!favorites.isEmpty()}" style="padding:0;overflow:hidden">
+                        <div class="vm-table-wrap">
+                            <table class="vm-table">
+                                <thead><tr><th>Người dùng</th><th>Sản phẩm</th><th>Ngày lưu</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="f : ${favorites}">
+                                    <td>
+                                        <div th:text="${f.user.fullName}" style="font-weight:600;font-size:12.5px">Tên</div>
+                                        <div th:text="${f.user.email}" style="font-size:11.5px;color:#64748b">email</div>
+                                    </td>
+                                    <td><a th:href="@{'/admin/products/' + ${f.product.id}}" th:text="${f.product.name}">SP</a></td>
+                                    <td style="font-size:12px;color:#64748b" th:text="${#temporals.format(f.createdAt, 'dd/MM/yyyy HH:mm')}">Ngày</td>
+                                    <td>
+                                        <form th:action="@{'/admin/engagement/favorites/' + ${f.id} + '/delete'}" method="post">
+                                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray" data-confirm="Xóa lượt yêu thích này?">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Addresses (masked PII) -->
+                <div th:if="${tab == 'addresses'}">
+                    <div class="vm-card vm-empty" th:if="${addresses.isEmpty()}">
+                        <i class="bi bi-geo-alt"></i>
+                        <h3>Chưa có địa chỉ giao hàng nào</h3>
+                    </div>
+                    <div class="vm-card" th:if="${!addresses.isEmpty()}" style="padding:0;overflow:hidden">
+                        <div class="vm-table-wrap">
+                            <table class="vm-table">
+                                <thead><tr><th>Tài khoản</th><th>Người nhận</th><th>SĐT (đã che)</th><th>Khu vực (đã che chi tiết)</th><th></th></tr></thead>
+                                <tbody>
+                                <tr th:each="a : ${addresses}">
+                                    <td th:text="${a.user.email}" style="font-size:12px">email</td>
+                                    <td th:text="${a.fullName}">Tên</td>
+                                    <td th:text="${T(com.vietmarket.controller.AdminBadgeAdvice).maskPhone(a.phone)}">091****678</td>
+                                    <td th:text="${T(com.vietmarket.controller.AdminBadgeAdvice).maskAddress(a.detail, a.ward, a.district, a.province)}">Khu vực</td>
+                                    <td>
+                                        <form th:action="@{'/admin/engagement/addresses/' + ${a.id} + '/delete'}" method="post">
+                                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray" data-confirm="Xóa địa chỉ này?">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

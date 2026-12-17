@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tổng quan & thống kê quản trị')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('dashboard')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-graph-up"></i> Tổng quan &amp; thống kê quản trị</h2>
+                    <div class="vm-page-actions">
+                        <span style="font-size:13px;color:var(--vm-text-muted)"
+                              th:text="'Cập nhật: ' + ${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">Cập nhật</span>
+                    </div>
+                </div>
+
+                <div class="vm-summary-strip">
+                    <span class="vm-summary-pill">CSKH: <strong th:text="${supportCount}">0</strong></span>
+                    <span class="vm-summary-pill">HS người bán chờ duyệt: <strong th:text="${pendingAppsCount}">0</strong></span>
+                    <span class="vm-summary-pill">Tài khoản hoạt động: <strong th:text="${activeAccounts}">0</strong></span>
+                    <span class="vm-summary-pill">Tài khoản bị từ chối trước đây: <strong th:text="${rejectedAccounts}">0</strong></span>
+                    <span class="vm-summary-pill">Khóa: <strong th:text="${lockedCount}">0</strong></span>
+                    <span class="vm-summary-pill">Cấm: <strong th:text="${bannedAccounts}">0</strong></span>
+                    <span class="vm-summary-pill">SP chờ duyệt: <strong th:text="${pendingProductCount}">0</strong></span>
+                    <span class="vm-summary-pill">SP đang hoạt động: <strong th:text="${activeProductCount}">0</strong></span>
+                    <span class="vm-summary-pill">Đơn hoàn tất: <strong th:text="${completedOrderCount}">0</strong></span>
+                    <span class="vm-summary-pill">Đơn hủy: <strong th:text="${cancelledOrderCount}">0</strong></span>
+                    <span class="vm-summary-pill">Khiếu nại: <strong th:text="${complaintCount}">0</strong></span>
+                </div>
+
+                <!-- Thống kê nhanh toàn hệ thống -->
+                <div class="vm-stat-grid" style="margin-bottom:20px">
+                    <a href="/admin/seller-applications?status=PENDING" class="vm-stat" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-shop-window"></i> Hồ sơ người bán chờ duyệt</div>
+                        <div class="value" th:text="${pendingAppsCount}">0</div>
+                    </a>
+                    <a href="/admin/users" class="vm-stat" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-people"></i> Tài khoản</div>
+                        <div class="value" th:text="${userCount}">0</div>
+                    </a>
+                    <a href="/admin/stores" class="vm-stat navy" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-shop"></i> Gian hàng</div>
+                        <div class="value" th:text="${sellerCount}">0</div>
+                    </a>
+                    <a href="/admin/categories" class="vm-stat" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-tags"></i> Danh mục</div>
+                        <div class="value" th:text="${categoryCount}">0</div>
+                    </a>
+                    <a href="/admin/products" class="vm-stat green" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-box-seam"></i> Sản phẩm</div>
+                        <div class="value" th:text="${productCount}">0</div>
+                    </a>
+                    <a href="/admin/orders" class="vm-stat yellow" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-receipt"></i> Đơn hàng</div>
+                        <div class="value" th:text="${orderCount}">0</div>
+                    </a>
+                    <a href="/admin/exchanges" class="vm-stat navy" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-arrow-left-right"></i> Trao đổi</div>
+                        <div class="value" th:text="${exchangeCount}">0</div>
+                    </a>
+                    <a href="/admin/conversations" class="vm-stat" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-chat-dots"></i> Hội thoại / Tin</div>
+                        <div class="value" th:text="${conversationCount} + ' / ' + ${messageCount}">0 / 0</div>
+                    </a>
+                    <div class="vm-stat green">
+                        <div class="label"><i class="bi bi-cash-stack"></i> Doanh thu</div>
+                        <div class="value" style="font-size:17px"
+                             th:text="${#numbers.formatDecimal(revenue, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                    </div>
+                </div>
+
+                <!-- Hồ sơ đăng ký người bán -->
+                <div class="vm-card" style="margin-bottom:20px">
+                    <div class="vm-section-title" style="margin-bottom:14px">
+                        <h3 style="font-size:15.5px;font-weight:700;margin:0;color:#0f3460">
+                            <i class="bi bi-person-check"></i> Xét duyệt hồ sơ người bán
+                        </h3>
+                        <a href="/admin/seller-applications" class="vm-btn vm-btn-sm vm-btn-outline">
+                            Quản lý hồ sơ <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                    <div class="vm-app-kpi-grid" style="margin-bottom:16px">
+                        <a href="/admin/seller-applications?status=PENDING" class="vm-app-kpi pending">
+                            <span class="kpi-label"><i class="bi bi-hourglass-split"></i> Chờ duyệt</span>
+                            <strong class="kpi-val" th:text="${pendingAppsCount}">0</strong>
+                        </a>
+                        <a href="/admin/seller-applications?status=APPROVED" class="vm-app-kpi approved">
+                            <span class="kpi-label"><i class="bi bi-check-circle"></i> Đã duyệt</span>
+                            <strong class="kpi-val" th:text="${approvedAppsCount}">0</strong>
+                        </a>
+                        <a href="/admin/seller-applications?status=REJECTED" class="vm-app-kpi rejected">
+                            <span class="kpi-label"><i class="bi bi-x-circle"></i> Bị từ chối</span>
+                            <strong class="kpi-val" th:text="${rejectedAppsCount}">0</strong>
+                        </a>
+                    </div>
+                    <div class="vm-table-wrap" th:if="${recentSellerApps != null and !#lists.isEmpty(recentSellerApps)}">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Người nộp</th>
+                                <th>Gian hàng</th>
+                                <th>Ngày gửi</th>
+                                <th>Trạng thái</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="sa : ${recentSellerApps}">
+                                <td>
+                                    <strong th:text="${sa.sellerFullName}">Họ tên</strong>
+                                    <div style="font-size:12px;color:#64748b" th:text="${sa.sellerEmail}">email</div>
+                                </td>
+                                <td th:text="${sa.storeName}">Gian hàng</td>
+                                <td style="font-size:12.5px;color:#64748b;white-space:nowrap"
+                                    th:text="${#temporals.format(sa.lastSubmittedAt, 'dd/MM/yyyy HH:mm')}">Ngày</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${sa.status.name() == 'PENDING'} ? 'vm-tag-pending' : (${sa.status.name() == 'APPROVED'} ? 'vm-tag-completed' : 'vm-tag-cancelled')"
+                                          th:text="${sa.status.label}">Chờ duyệt</span>
+                                </td>
+                                <td style="text-align:right">
+                                    <a th:href="@{'/admin/seller-applications/' + ${sa.id}}" class="vm-btn vm-btn-sm vm-btn-outline">
+                                        Xem chi tiết
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div th:if="${recentSellerApps == null or #lists.isEmpty(recentSellerApps)}" class="vm-empty" style="padding:20px 12px">
+                        <i class="bi bi-inbox"></i>
+                        <p style="margin:6px 0 0">Chưa có hồ sơ đăng ký người bán nào.</p>
+                    </div>
+                </div>
+
+                <!-- Doanh thu theo kỳ -->
+                <div id="thong-ke" class="vm-card" style="margin-bottom:18px">
+                    <div class="vm-section-title" style="margin-bottom:14px">
+                        <h3 class="vm-card-title" style="margin:0">
+                            <i class="bi bi-bar-chart"></i> Doanh thu theo kỳ
+                        </h3>
+                        <div class="vm-page-actions">
+                            <form th:action="@{/admin}" method="get" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                                <label for="dashPeriod" style="font-size:12.5px;font-weight:600;color:var(--vm-text-soft)">Kỳ thống kê</label>
+                                <select id="dashPeriod" name="period" class="vm-select" style="width:auto;min-height:34px;padding:4px 10px">
+                                    <option value="day" th:selected="${period == 'day'}">Ngày</option>
+                                    <option value="week" th:selected="${period == 'week'}">Tuần</option>
+                                    <option value="month" th:selected="${period == 'month'}">Tháng</option>
+                                    <option value="year" th:selected="${period == 'year'}">Năm</option>
+                                </select>
+                                <button class="vm-btn vm-btn-sm" type="submit">Xem</button>
+                            </form>
+                        </div>
+                    </div>
+                    <form th:action="@{/admin/exports/sales.csv}" method="get" class="vm-filter-bar" style="margin-bottom:16px">
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <label for="salesFrom" style="font-size:12.5px;font-weight:600;color:var(--vm-text-soft);white-space:nowrap">Từ ngày</label>
+                            <input id="salesFrom" type="date" name="from" class="vm-input" style="width:auto;min-height:36px;padding:6px 10px">
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <label for="salesTo" style="font-size:12.5px;font-weight:600;color:var(--vm-text-soft);white-space:nowrap">Đến ngày</label>
+                            <input id="salesTo" type="date" name="to" class="vm-input" style="width:auto;min-height:36px;padding:6px 10px">
+                        </div>
+                        <button class="vm-btn vm-btn-sm vm-btn-outline" type="submit">
+                            <i class="bi bi-download"></i> Tải báo cáo doanh thu CSV
+                        </button>
+                    </form>
+                    <div class="vm-chart-empty" th:if="${revenueChart.?[percent > 0].isEmpty()}">
+                        <span><i class="bi bi-info-circle"></i> Chưa có doanh thu trong kỳ đang xem.</span>
+                        <strong>0 ₫</strong>
+                    </div>
+                    <div class="vm-bar-chart" th:unless="${revenueChart.?[percent > 0].isEmpty()}">
+                        <div class="vm-bar-col" th:each="d : ${revenueChart}">
+                            <div style="font-size:10.5px;color:#667085;margin-bottom:4px"
+                                 th:text="${#numbers.formatDecimal(d.value / 1000, 0, 'POINT', 0, 'COMMA')} + 'k'">0k</div>
+                            <div class="vm-bar" th:style="'height:' + ${d.percent} + '%'"
+                                 th:title="${d.label} + ': ' + ${#numbers.formatDecimal(d.value, 0, 'POINT', 0, 'COMMA')} + ' ₫'"></div>
+                            <div class="vm-bar-label" th:text="${d.label}">T2</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px" class="vm-admin-two-col">
+                    <!-- Đơn theo trạng thái -->
+                    <div class="vm-card">
+                        <h3 class="vm-card-title">
+                            <i class="bi bi-pie-chart"></i> Đơn hàng theo trạng thái
+                        </h3>
+                        <div class="vm-summary-row" th:each="s : ${orderStatusCounts}">
+                            <span>
+                                <span class="vm-tag"
+                                      th:classappend="${'vm-tag-' + #strings.toLowerCase(s.key.name())}"
+                                      th:text="${s.key.label}">Trạng thái</span>
+                            </span>
+                            <strong class="val" th:text="${s.value}">0</strong>
+                        </div>
+                    </div>
+
+                    <!-- Sản phẩm theo danh mục -->
+                    <div class="vm-card">
+                        <h3 class="vm-card-title">
+                            <i class="bi bi-tags"></i> Sản phẩm theo danh mục
+                        </h3>
+                        <div class="vm-chart-empty" th:if="${byCategory.isEmpty()}">
+                            <span><i class="bi bi-info-circle"></i> Chưa có dữ liệu danh mục hoặc sản phẩm.</span>
+                        </div>
+                        <div class="vm-summary-row" th:each="c : ${byCategory}">
+                            <span th:text="${c.key}">Danh mục</span>
+                            <strong class="val" th:text="${c.value}">0</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px" class="vm-admin-two-col">
+                    <!-- Đơn hàng mới nhất -->
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                            <i class="bi bi-clock-history"></i> Đơn hàng mới nhất
+                        </h3>
+                        <div th:if="${recentOrders == null or recentOrders.isEmpty()}" class="vm-empty" style="padding:24px 10px">
+                            <i class="bi bi-receipt"></i>
+                            <p style="margin:6px 0 0">Chưa có đơn hàng nào.</p>
+                        </div>
+                        <div class="vm-table-wrap" th:if="${recentOrders != null and !recentOrders.isEmpty()}">
+                            <table class="vm-table">
+                                <thead>
+                                <tr>
+                                    <th>Mã đơn</th>
+                                    <th>Người mua</th>
+                                    <th>Tổng tiền</th>
+                                    <th>Trạng thái</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="o : ${recentOrders}">
+                                    <td><a th:href="@{'/admin/orders/' + ${o.id}}"><strong th:text="${o.code}">VM000</strong></a></td>
+                                    <td th:text="${o.buyer.fullName}">Người mua</td>
+                                    <td class="vm-money" style="font-weight:600;color:#ee4d2d;white-space:nowrap"
+                                        th:text="${#numbers.formatDecimal(o.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                                    <td>
+                                        <span class="vm-tag"
+                                              th:classappend="${'vm-tag-' + #strings.toLowerCase(o.status.name())}"
+                                              th:text="${o.status.label}">Chờ</span>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <a href="/admin/orders" class="vm-btn vm-btn-gray vm-btn-block" style="margin-top:14px">
+                            Quản lý tất cả đơn hàng <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+
+                    <!-- Nhật ký thao tác quản trị gần đây -->
+                    <div class="vm-card">
+                        <h3 style="font-size:15px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                            <i class="bi bi-journal-text"></i> Nhật ký thao tác gần đây
+                        </h3>
+                        <div th:if="${recentAuditLogs == null or recentAuditLogs.isEmpty()}" class="vm-empty" style="padding:24px 10px">
+                            <i class="bi bi-journal"></i>
+                            <p style="margin:6px 0 0">Chưa có thao tác quản trị nào được ghi nhận.</p>
+                        </div>
+                        <div th:if="${recentAuditLogs != null and !recentAuditLogs.isEmpty()}" style="display:flex;flex-direction:column;gap:10px">
+                            <div th:each="log : ${recentAuditLogs}" style="border-bottom:1px solid #f1f5f9;padding-bottom:8px;font-size:12.5px">
+                                <div style="display:flex;justify-content:space-between;gap:8px">
+                                    <strong th:text="${log.action}" style="color:#0f3460">ACTION</strong>
+                                    <span style="color:#64748b" th:text="${#temporals.format(log.createdAt, 'dd/MM HH:mm')}">Giờ</span>
+                                </div>
+                                <div th:text="${log.summary}" style="color:#334155;margin-top:2px">Chi tiết</div>
+                                <div style="color:#94a3b8;font-size:11.5px" th:text="'Bởi: ' + ${log.actorEmail}">admin</div>
+                            </div>
+                        </div>
+                        <a href="/admin/audit-logs" class="vm-btn vm-btn-gray vm-btn-block" style="margin-top:14px">
+                            Xem toàn bộ nhật ký <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

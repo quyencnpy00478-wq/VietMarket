@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý thông báo')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('notifications')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-bell"></i> Quản lý thông báo hệ thống</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' thông báo'">0</span>
+                </div>
+
+                <div class="vm-card" style="margin-bottom:18px">
+                    <h3 style="font-size:15px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                        <i class="bi bi-send"></i> Gửi thông báo mới
+                    </h3>
+                    <form th:action="@{/admin/notifications/send}" method="post"
+                          style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="vm-admin-two-col">
+                        <div class="vm-form-group" style="margin:0">
+                            <label class="vm-label" for="targetEmail">Người nhận (nhập email hoặc ALL để gửi toàn sàn)</label>
+                            <input type="text" id="targetEmail" name="targetEmail" class="vm-input" required
+                                   placeholder="ALL hoặc email@example.com" value="ALL">
+                        </div>
+                        <div class="vm-form-group" style="margin:0">
+                            <label class="vm-label" for="title">Tiêu đề <span class="req">*</span></label>
+                            <input type="text" id="title" name="title" class="vm-input" required
+                                   placeholder="Ví dụ: Bảo trì hệ thống / Khuyến mãi cuối tuần">
+                        </div>
+                        <div class="vm-form-group" style="margin:0">
+                            <label class="vm-label" for="content">Nội dung</label>
+                            <input type="text" id="content" name="content" class="vm-input"
+                                   placeholder="Chi tiết thông báo...">
+                        </div>
+                        <div class="vm-form-group" style="margin:0">
+                            <label class="vm-label" for="link">Đường dẫn đích</label>
+                            <div style="display:flex;gap:8px">
+                                <input type="text" id="link" name="link" class="vm-input" value="/" placeholder="/products">
+                                <button type="submit" class="vm-btn" style="white-space:nowrap">
+                                    <i class="bi bi-send"></i> Gửi ngay
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+
+                <form method="get" action="/admin/notifications" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm theo email người nhận, tiêu đề hoặc nội dung...">
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Tìm</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${notifications.isEmpty()}">
+                    <i class="bi bi-bell"></i>
+                    <h3>Chưa có thông báo nào</h3>
+                </div>
+
+                <div class="vm-card" th:if="${!notifications.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead><tr><th>Người nhận</th><th>Tiêu đề &amp; nội dung</th><th>Trạng thái</th><th>Ngày</th><th></th></tr></thead>
+                            <tbody>
+                            <tr th:each="n : ${notifications}">
+                                <td>
+                                    <div th:text="${n.user.fullName}" style="font-weight:600;font-size:12.5px">Tên</div>
+                                    <div th:text="${n.user.email}" style="font-size:11.5px;color:#64748b">email</div>
+                                </td>
+                                <td>
+                                    <div th:text="${n.title}" style="font-weight:600;font-size:13px">Tiêu đề</div>
+                                    <div th:text="${n.content ?: '—'}" style="font-size:12px;color:#64748b">Nội dung</div>
+                                </td>
+                                <td><span class="vm-tag" th:text="${n.read ? 'Đã đọc' : 'Chưa đọc'}">Chưa đọc</span></td>
+                                <td style="font-size:12px;color:#64748b" th:text="${#temporals.format(n.createdAt, 'dd/MM HH:mm')}">Ngày</td>
+                                <td>
+                                    <form th:action="@{'/admin/notifications/' + ${n.id} + '/delete'}" method="post">
+                                        <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray" data-confirm="Xóa thông báo này?">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

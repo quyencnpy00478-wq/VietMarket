@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cấu hình VietMarket')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('marketplace-settings')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <div>
+                        <h2><i class="bi bi-sliders"></i> Cấu hình VietMarket</h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:var(--vm-text-muted)">
+                            Quản lý thông tin liên hệ CSKH, thông báo toàn sàn trên header và bản đồ Google Maps ở footer.
+                        </p>
+                    </div>
+                    <div class="vm-page-actions">
+                        <a th:href="@{/admin/marketplace-policy}" class="vm-btn vm-btn-sm vm-btn-outline">
+                            <i class="bi bi-file-earmark-text"></i> Chính sách mua bán
+                        </a>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:1.2fr .8fr;gap:20px;align-items:start" class="vm-admin-two-col">
+                    <form th:action="@{/admin/marketplace-settings}" method="post" class="vm-card">
+                        <h3 class="vm-card-title"><i class="bi bi-gear"></i> Thông tin hiển thị toàn sàn</h3>
+
+                        <div class="vm-form-grid-2">
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="phone">Số điện thoại CSKH <span class="req">*</span></label>
+                                <input id="phone" type="tel" name="phone" maxlength="24" class="vm-input"
+                                       th:value="${settings.phone()}" placeholder="1900 6868" required>
+                                <span class="vm-hint">Hiển thị trên thanh thông tin trên cùng và footer.</span>
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label" for="email">Email CSKH</label>
+                                <input id="email" type="email" name="email" maxlength="150" class="vm-input"
+                                       th:value="${settings.email()}" placeholder="hotro@vietmarket.vn">
+                                <span class="vm-hint">Hiển thị tại mục liên hệ trên topbar và footer.</span>
+                            </div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="contactAddress">Địa chỉ liên hệ</label>
+                            <input id="contactAddress" type="text" name="contactAddress" maxlength="255" class="vm-input"
+                                   th:value="${settings.contactAddress()}"
+                                   placeholder="Nhập địa chỉ thực tế (ví dụ: Số 1 Đại Cồ Việt, Hai Bà Trưng, Hà Nội)">
+                            <span class="vm-hint">
+                                Hiển thị ở footer và được dùng để tạo bản đồ Google Maps khi không nhập link nhúng riêng.
+                            </span>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="announcement">Thông báo toàn sàn</label>
+                            <textarea id="announcement" class="vm-textarea" style="min-height:84px"
+                                      name="announcement" maxlength="255"
+                                      placeholder="Nhập nội dung thông báo nổi bật hiển thị trên header..."
+                                      th:text="${settings.announcement()}"></textarea>
+                            <span class="vm-hint">Tối đa 255 ký tự.</span>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <input type="hidden" name="announcementPresent" value="true">
+                            <label style="display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-weight:600;color:var(--vm-text)">
+                                <input type="checkbox" name="announcementEnabled" value="true"
+                                       th:checked="${settings.announcementEnabled()}"
+                                       style="width:18px;height:18px;accent-color:var(--vm-orange)">
+                                <span>Bật hiển thị thanh thông báo trên header</span>
+                            </label>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="mapEmbedUrl">Đường dẫn nhúng Google Maps (Embed URL hoặc thẻ &lt;iframe&gt;)</label>
+                            <textarea id="mapEmbedUrl" class="vm-textarea" style="min-height:84px"
+                                      name="mapEmbedUrl" maxlength="1800"
+                                      placeholder="https://www.google.com/maps/embed?pb=... hoặc dán mã <iframe> từ Google Maps"
+                                      th:text="${settings.mapEmbedUrl()}"></textarea>
+                            <span class="vm-hint">
+                                Nếu để trống, hệ thống tự động tạo bản đồ nhúng theo <strong>Địa chỉ liên hệ</strong> ở trên (nếu đã nhập địa chỉ).
+                            </span>
+                        </div>
+
+                        <div class="vm-page-actions">
+                            <button type="submit" class="vm-btn vm-btn-lg" data-loading-text="Đang lưu…">
+                                <i class="bi bi-check-circle"></i> Lưu cấu hình
+                            </button>
+                        </div>
+                    </form>
+
+                    <div class="vm-card">
+                        <h3 class="vm-card-title"><i class="bi bi-geo-alt"></i> Xem trước bản đồ footer</h3>
+                        <div th:if="${settings.hasMapConfigured()}">
+                            <p style="font-size:13px;color:var(--vm-text-soft);margin:0 0 12px"
+                               th:if="${!#strings.isEmpty(settings.contactAddress())}"
+                               th:text="'Địa chỉ: ' + ${settings.contactAddress()}"></p>
+                            <div style="width:100%;height:260px;border-radius:10px;overflow:hidden;border:1px solid var(--vm-gray-border);margin-bottom:12px">
+                                <iframe th:src="${settings.resolvedMapEmbedUrl()}"
+                                        title="Xem trước bản đồ VietMarket"
+                                        style="width:100%;height:100%;border:0"
+                                        loading="lazy"
+                                        referrerpolicy="no-referrer-when-downgrade"
+                                        allowfullscreen></iframe>
+                            </div>
+                            <div class="vm-page-actions">
+                                <a class="vm-btn vm-btn-sm" th:href="${settings.directionsUrl()}" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-sign-turn-right"></i> Xem đường đi
+                                </a>
+                                <a class="vm-btn vm-btn-sm vm-btn-outline" th:href="${settings.openMapUrl()}" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-box-arrow-up-right"></i> Mở Google Maps
+                                </a>
+                            </div>
+                        </div>
+                        <div th:unless="${settings.hasMapConfigured()}" class="vm-empty" style="padding:28px 14px">
+                            <i class="bi bi-map"></i>
+                            <h3>Chưa cấu hình vị trí bản đồ</h3>
+                            <p style="margin-bottom:0">Nhập <strong>Địa chỉ liên hệ</strong> hoặc <strong>Đường dẫn nhúng Google Maps</strong> bên trái rồi lưu để hiển thị bản đồ ở footer.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

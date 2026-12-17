@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ sơ cá nhân')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start"
+             class="vm-profile-layout">
+
+            <!-- Form hồ sơ -->
+            <div class="vm-card">
+                <h1 style="font-size:19px;font-weight:700;margin:0 0 6px;color:#0f3460">
+                    <i class="bi bi-person-gear"></i> Thông tin cá nhân
+                </h1>
+                <p style="color:#757575;font-size:13.5px;margin:0 0 22px">
+                    Cập nhật thông tin để người mua và người bán dễ liên hệ với bạn.
+                </p>
+
+                <form th:action="@{/profile}" method="post" enctype="multipart/form-data" th:object="${profileForm}">
+                    <div style="display:flex;gap:18px;align-items:center;margin-bottom:22px;flex-wrap:wrap">
+                        <div class="vm-avatar lg">
+                            <img th:if="${currentUser.avatar != null}" th:src="${currentUser.avatar}" alt="avatar" referrerpolicy="no-referrer">
+                            <span th:unless="${currentUser.avatar != null}"
+                                  th:text="${#strings.substring(currentUser.fullName, 0, 1)}">A</span>
+                        </div>
+                        <div style="flex:1;min-width:200px">
+                            <label class="vm-label" for="avatarFile">Ảnh đại diện</label>
+                            <input type="file" id="avatarFile" name="avatarFile" class="vm-input"
+                                   accept="image/jpeg,image/png,image/gif,image/webp">
+                            <span class="vm-hint">JPG, PNG, GIF, WEBP. Tối đa 10MB.</span>
+                        </div>
+                    </div>
+
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="fullName">Họ và tên <span class="req">*</span></label>
+                        <input type="text" id="fullName" th:field="*{fullName}" class="vm-input"
+                               th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'">
+                        <span class="vm-error" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></span>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px" class="vm-form-2col">
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="email">Email</label>
+                            <input type="email" id="email" th:field="*{email}" class="vm-input"
+                                   th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                            <span class="vm-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="phone">Số điện thoại <span class="req">*</span></label>
+                            <input type="text" id="phone" th:field="*{phone}" class="vm-input"
+                                   th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                            <span class="vm-error" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></span>
+                        </div>
+                    </div>
+
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="province">Tỉnh / Thành phố</label>
+                        <select id="province" th:field="*{province}" class="vm-select">
+                            <option value="">-- Chọn tỉnh/thành phố --</option>
+                            <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"></option>
+                        </select>
+                    </div>
+
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="bio">Giới thiệu bản thân</label>
+                        <textarea id="bio" th:field="*{bio}" class="vm-textarea" style="min-height:90px"
+                                  placeholder="Ví dụ: Sinh viên CNTT, chuyên bán đồ công nghệ đã qua sử dụng..."></textarea>
+                    </div>
+
+                    <button type="submit" class="vm-btn vm-btn-lg" data-loading-text="Đang lưu…">
+                        <i class="bi bi-check-circle"></i> Lưu thay đổi
+                    </button>
+                </form>
+
+                <div th:if="${googleEnabled}" class="vm-google-button">
+                    <p th:if="${currentUser.googleSubject != null}">Tài khoản đã liên kết Google.</p>
+                    <form th:if="${currentUser.googleSubject == null}" th:action="@{/profile/google/start}" method="post">
+                        <button type="submit" class="vm-btn vm-btn-gray"><i class="bi bi-google" aria-hidden="true"></i> Liên kết Google</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Cột phải -->
+            <div>
+                <!-- Đăng ký trở thành người bán -->
+                <div class="vm-card vm-seller-reg-card" style="margin-bottom:18px;border-left:4px solid #ee4d2d">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+                        <h3 style="font-size:14.5px;font-weight:700;margin:0;color:#0f3460">
+                            <i class="bi bi-shop-window"></i> Đăng ký người bán
+                        </h3>
+                        <span th:if="${currentUser.seller}" class="vm-tag vm-tag-completed">Đã kích hoạt</span>
+                        <span th:if="${!currentUser.seller and sellerApplication != null and sellerApplication.status.name() == 'PENDING'}"
+                              class="vm-tag vm-tag-pending">Chờ duyệt</span>
+                        <span th:if="${!currentUser.seller and sellerApplication != null and sellerApplication.status.name() == 'REJECTED'}"
+                              class="vm-tag vm-tag-cancelled">Từ chối</span>
+                        <span th:if="${!currentUser.seller and sellerApplication == null}"
+                              class="vm-tag" style="background:#f1f5f9;color:#475569">Chưa đăng ký</span>
+                    </div>
+
+                    <div th:if="${currentUser.seller}">
+                        <p style="font-size:13px;color:#475569;margin:0 0 12px;line-height:1.5">
+                            Gian hàng <strong th:text="${currentUser.displayStoreName}">Gian hàng</strong> đã được cấp quyền bán hàng trên VIETMARKET.
+                        </p>
+                        <div style="display:flex;flex-direction:column;gap:8px">
+                            <a href="/seller" class="vm-btn vm-btn-block">
+                                <i class="bi bi-shop"></i> Mở Kênh người bán
+                            </a>
+                            <a th:if="${sellerApplication != null}" href="/seller-register" class="vm-btn vm-btn-gray vm-btn-block">
+                                <i class="bi bi-file-earmark-check"></i> Xem hồ sơ đã duyệt
+                            </a>
+                        </div>
+                    </div>
+
+                    <div th:if="${!currentUser.seller and sellerApplication == null}">
+                        <p style="font-size:13px;color:#475569;margin:0 0 12px;line-height:1.5">
+                            Mở gian hàng để đăng bán sản phẩm, quản lý đơn hàng và nhắn tin trực tiếp với người mua.
+                        </p>
+                        <a href="/seller-register" class="vm-btn vm-btn-block">
+                            <i class="bi bi-plus-circle"></i> Đăng ký trở thành người bán
+                        </a>
+                    </div>
+
+                    <div th:if="${!currentUser.seller and sellerApplication != null and sellerApplication.status.name() == 'PENDING'}">
+                        <p style="font-size:13px;color:#475569;margin:0 0 6px;line-height:1.5">
+                            Gian hàng <strong th:text="${sellerApplication.storeName}">Shop</strong> đang được quản trị viên xét duyệt.
+                        </p>
+                        <p style="font-size:12px;color:#64748b;margin:0 0 12px">
+                            Gửi lúc: <span th:text="${#temporals.format(sellerApplication.lastSubmittedAt, 'dd/MM/yyyy HH:mm')}"></span>
+                        </p>
+                        <a href="/seller-register" class="vm-btn vm-btn-navy vm-btn-block">
+                            <i class="bi bi-eye"></i> Theo dõi hồ sơ
+                        </a>
+                    </div>
+
+                    <div th:if="${!currentUser.seller and sellerApplication != null and sellerApplication.status.name() == 'REJECTED'}">
+                        <p style="font-size:13px;color:#991b1b;background:#fef2f2;padding:8px 10px;border-radius:6px;margin:0 0 12px;line-height:1.45">
+                            <strong>Lý do từ chối:</strong>
+                            <span th:text="${sellerApplication.rejectionReason}">Lý do</span>
+                        </p>
+                        <a href="/seller-register" class="vm-btn vm-btn-block">
+                            <i class="bi bi-pencil-square"></i> Chỉnh sửa &amp; gửi lại
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Thống kê -->
+                <div class="vm-card" style="margin-bottom:18px">
+                    <h3 style="font-size:14px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-graph-up"></i> Hoạt động của bạn
+                    </h3>
+                    <div class="vm-summary-row">
+                        <span><i class="bi bi-box-seam"></i> Sản phẩm đang bán</span>
+                        <strong th:text="${productCount}">0</strong>
+                    </div>
+                    <div class="vm-summary-row">
+                        <span><i class="bi bi-bag-check"></i> Đơn đã mua</span>
+                        <strong th:text="${orderCount}">0</strong>
+                    </div>
+                    <div class="vm-summary-row">
+                        <span><i class="bi bi-heart"></i> Sản phẩm yêu thích</span>
+                        <strong th:text="${favoriteCount}">0</strong>
+                    </div>
+                    <div class="vm-summary-row" style="border-bottom:none">
+                        <span><i class="bi bi-star"></i> Điểm uy tín</span>
+                        <strong style="color:#ee4d2d" th:text="${rating} + ' / 5'">0 / 5</strong>
+                    </div>
+                </div>
+
+                <!-- Đổi mật khẩu -->
+                <div class="vm-card" style="margin-bottom:18px">
+                    <h3 style="font-size:14px;font-weight:700;margin:0 0 14px;color:#0f3460">
+                        <i class="bi bi-shield-lock"></i> Đổi mật khẩu
+                    </h3>
+                    <form th:action="@{/profile/change-password}" method="post">
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="currentPassword">Mật khẩu hiện tại</label>
+                            <input type="password" id="currentPassword" name="currentPassword"
+                                   class="vm-input" required>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="newPassword">Mật khẩu mới</label>
+                            <input type="password" id="newPassword" name="newPassword"
+                                   class="vm-input" required minlength="8">
+                            <span class="vm-hint">Ít nhất 8 ký tự.</span>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label" for="confirmPassword">Xác nhận mật khẩu mới</label>
+                            <input type="password" id="confirmPassword" name="confirmPassword"
+                                   class="vm-input" required minlength="8">
+                        </div>
+                        <button type="submit" class="vm-btn vm-btn-navy vm-btn-block" data-loading-text="Đang đổi mật khẩu…">
+                            <i class="bi bi-key"></i> Đổi mật khẩu
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Liên kết nhanh -->
+                <div class="vm-card">
+                    <h3 style="font-size:14px;font-weight:700;margin:0 0 12px;color:#0f3460">
+                        <i class="bi bi-link-45deg"></i> Truy cập nhanh
+                    </h3>
+                    <a href="/orders" class="vm-btn vm-btn-gray vm-btn-block" style="margin-bottom:8px">
+                        <i class="bi bi-receipt"></i> Đơn hàng của tôi
+                    </a>
+                    <a href="/favorites" class="vm-btn vm-btn-gray vm-btn-block" style="margin-bottom:8px">
+                        <i class="bi bi-heart"></i> Sản phẩm yêu thích
+                    </a>
+                    <a th:if="${currentUser.seller}" href="/seller" class="vm-btn vm-btn-gray vm-btn-block" style="margin-bottom:8px">
+                        <i class="bi bi-shop"></i> Kênh người bán
+                    </a>
+                    <a th:unless="${currentUser.seller}" href="/seller-register" class="vm-btn vm-btn-gray vm-btn-block" style="margin-bottom:8px">
+                        <i class="bi bi-shop-window"></i> Đăng ký trở thành người bán
+                    </a>
+                    <a href="/addresses" class="vm-btn vm-btn-gray vm-btn-block">
+                        <i class="bi bi-geo-alt"></i> Sổ địa chỉ
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<style>
+@media (max-width: 992px) {
+    .vm-profile-layout { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 768px) {
+    .vm-form-2col { grid-template-columns: 1fr !important; }
+}
+</style>
+</body>
+</html>

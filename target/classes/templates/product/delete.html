@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Xóa sản phẩm')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-card" style="max-width:560px;margin:0 auto;text-align:center">
+            <i class="bi bi-exclamation-triangle" style="font-size:44px;color:#ee4d2d;display:block;margin-bottom:14px"></i>
+            <h1 style="font-size:19px;font-weight:700;margin:0 0 10px;color:#0f3460">
+                Xóa sản phẩm này?
+            </h1>
+            <p style="color:#757575;font-size:13.5px;line-height:1.6;margin:0 0 20px">
+                Bạn sắp xóa vĩnh viễn sản phẩm
+                <strong th:text="${product.name}">Tên sản phẩm</strong>.
+                Thao tác này không thể hoàn tác.
+            </p>
+
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                <form th:action="@{'/product/' + ${product.id} + '/delete'}" method="post">
+                    <button type="submit" class="vm-btn" style="background:#ee4d2d">
+                        <i class="bi bi-trash"></i> Xóa vĩnh viễn
+                    </button>
+                </form>
+                <a th:href="@{'/product/' + ${product.id}}" class="vm-btn vm-btn-gray">
+                    <i class="bi bi-arrow-left"></i> Quay lại
+                </a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

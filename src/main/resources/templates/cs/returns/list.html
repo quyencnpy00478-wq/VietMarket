@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Yêu cầu đổi trả')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('returns')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-arrow-return-left"></i> Yêu cầu đổi trả</h2>
+                    <a sec:authorize="hasRole('CUSTOMER_SERVICE')" href="/cs/returns/new" class="vm-btn vm-btn-sm"><i class="bi bi-plus-circle"></i> Tạo yêu cầu</a>
+                </div>
+
+                <form action="/cs/returns" method="get" class="vm-card" style="padding:14px;margin-bottom:16px">
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                        <div class="vm-form-group" style="flex:2;min-width:220px;margin:0">
+                            <label class="vm-label">Tìm kiếm</label>
+                            <input class="vm-input" type="text" name="q" th:value="${q}"
+                                   placeholder="Mã đổi trả, mã đơn, tên khách...">
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:160px;margin:0">
+                            <label class="vm-label">Trạng thái</label>
+                            <select class="vm-select" name="status">
+                                <option value="">Tất cả</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${status == s.name()}">—</option>
+                            </select>
+                        </div>
+                        <button class="vm-btn" type="submit"><i class="bi bi-search"></i> Lọc</button>
+                        <a href="/cs/returns" class="vm-btn vm-btn-gray">Xóa lọc</a>
+                    </div>
+                </form>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã</th><th>Đơn hàng</th><th>Khách</th><th>Lý do</th>
+                                <th>SL</th><th>Tiền hoàn</th><th>Trạng thái</th><th>Hoàn tiền</th><th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${returns.totalElements == 0}">
+                                <td colspan="9" class="vm-empty">Chưa có yêu cầu đổi trả nào.</td>
+                            </tr>
+                            <tr th:each="r : ${returns.content}">
+                                <td><a th:href="@{/cs/returns/{id}(id=${r.id})}" th:text="${r.code}" style="font-weight:600">RT</a></td>
+                                <td><a th:href="@{/cs/orders/{id}(id=${r.order.id})}" th:text="${r.order.code}">VM</a></td>
+                                <td th:text="${r.customer.fullName}">Khách</td>
+                                <td style="max-width:200px" th:text="${r.reason}">Lý do</td>
+                                <td th:text="${r.quantity}">1</td>
+                                <td th:text="${r.refundAmount != null ? #numbers.formatDecimal(r.refundAmount, 0, 'POINT', 0, 'COMMA') + ' đ' : '—'}">—</td>
+                                <td><span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(r.status.name())}"
+                                          th:text="${r.returnProgressLabel}">—</span></td>
+                                <td><span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(r.refundStatus.name())}"
+                                          th:text="${r.refundProgressLabel}">—</span></td>
+                                <td><a th:href="@{/cs/returns/{id}(id=${r.id})}" class="vm-btn vm-btn-sm vm-btn-outline"><i class="bi bi-eye"></i></a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${returns.totalPages > 1}">
+                    <a th:if="${returns.hasPrevious()}" th:href="@{/cs/returns(q=${q}, status=${status}, page=${returns.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, returns.totalPages - 1)}">
+                        <a th:if="${i >= returns.number - 2 and i <= returns.number + 2}"
+                           th:href="@{/cs/returns(q=${q}, status=${status}, page=${i})}"
+                           th:text="${i + 1}" th:classappend="${i == returns.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${returns.hasNext()}" th:href="@{/cs/returns(q=${q}, status=${status}, page=${returns.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

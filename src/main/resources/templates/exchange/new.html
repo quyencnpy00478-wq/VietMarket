@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Đề nghị trao đổi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-card" style="max-width:820px;margin:0 auto">
+            <h1 style="font-size:20px;font-weight:700;margin:0 0 6px;color:#0f3460">
+                <i class="bi bi-arrow-left-right"></i> Gửi đề nghị trao đổi
+            </h1>
+            <p style="color:#757575;font-size:13.5px;margin:0 0 22px">
+                Chọn sản phẩm của bạn để đổi lấy sản phẩm này. Có thể đề nghị bù thêm tiền nếu giá trị chênh lệch.
+            </p>
+
+            <!-- Sản phẩm muốn lấy (chỉ hiện khi xác định được sản phẩm) -->
+            <div th:if="${target != null}"
+                 style="display:flex;gap:14px;padding:14px;background:#f5f7fa;border-radius:8px;margin-bottom:22px;align-items:center">
+                <img th:src="${target.mainImage}" th:alt="${target.name}"
+                     style="width:90px;height:90px;object-fit:cover;border-radius:6px">
+                <div style="flex:1;min-width:0">
+                    <div style="font-size:11.5px;color:#757575;margin-bottom:4px">SẢN PHẨM BẠN MUỐN LẤY</div>
+                    <div style="font-weight:700;font-size:14.5px;margin-bottom:5px" th:text="${target.name}">Tên</div>
+                    <div style="color:#ee4d2d;font-weight:700"
+                         th:text="${#numbers.formatDecimal(target.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                    <div style="font-size:12px;color:#757575;margin-top:4px">
+                        <i class="bi bi-person"></i> <span th:text="${target.seller.fullName}">Người bán</span>
+                        <span style="margin:0 6px">|</span>
+                        <i class="bi bi-geo-alt"></i> <span th:text="${target.province}">Tỉnh</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Không xác định được sản phẩm: báo lỗi thay vì hiện form trống -->
+            <div th:if="${target == null}" class="vm-alert vm-alert-error" style="margin-bottom:20px">
+                <i class="bi bi-exclamation-triangle"></i>
+                Không xác định được sản phẩm muốn trao đổi. Vui lòng quay lại trang sản phẩm và bấm
+                "Đề nghị trao đổi" một lần nữa.
+            </div>
+
+            <form th:action="@{/exchange/new}" method="post" th:object="${exchangeForm}"
+                  th:if="${target != null}">
+                <input type="hidden" th:field="*{targetProductId}">
+
+                <div class="vm-form-group">
+                    <label class="vm-label" for="offeredProductId">
+                        Sản phẩm của bạn đem đi trao đổi <span class="req">*</span>
+                    </label>
+                    <select id="offeredProductId" th:field="*{offeredProductId}" class="vm-select"
+                            th:classappend="${#fields.hasErrors('offeredProductId')} ? 'is-invalid'">
+                        <option value="">-- Chọn sản phẩm của bạn --</option>
+                        <option th:each="p : ${myProducts}" th:value="${p.id}"
+                                th:text="${p.name} + ' - ' + ${#numbers.formatDecimal(p.price, 0, 'POINT', 0, 'COMMA')} + ' ₫'"></option>
+                    </select>
+                    <span class="vm-error" th:if="${#fields.hasErrors('offeredProductId')}"
+                          th:errors="*{offeredProductId}"></span>
+                    <span class="vm-hint" th:if="${myProducts.isEmpty()}">
+                        Bạn chưa có sản phẩm nào.
+                        <a href="/product/new" style="color:#ee4d2d;font-weight:600">Đăng bán sản phẩm trước</a> rồi quay lại.
+                    </span>
+                </div>
+
+                <div class="vm-form-group">
+                    <label class="vm-label" for="cashDifference">Tiền bù thêm (₫)</label>
+                    <input type="number" id="cashDifference" th:field="*{cashDifference}" class="vm-input"
+                           placeholder="0" min="0" step="1000">
+                    <span class="vm-hint">
+                        Nhập 0 nếu trao đổi ngang. Nhập số tiền bạn đồng ý bù thêm cho người kia.
+                    </span>
+                </div>
+
+                <div class="vm-form-group">
+                    <label class="vm-label" for="message">Lời nhắn cho người đăng <span class="req">*</span></label>
+                    <textarea id="message" th:field="*{message}" class="vm-textarea"
+                              th:classappend="${#fields.hasErrors('message')} ? 'is-invalid'"
+                              placeholder="Ví dụ: Mình muốn đổi chiếc xe đạp này lấy điện thoại của bạn, mình bù thêm 2 triệu. Bạn xem được không?"></textarea>
+                    <span class="vm-error" th:if="${#fields.hasErrors('message')}" th:errors="*{message}"></span>
+                </div>
+
+                <div class="vm-alert vm-alert-info">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <span>Sau khi gửi, người đăng sẽ nhận được yêu cầu và có thể chấp nhận, từ chối
+                          hoặc thương lượng lại với bạn qua tin nhắn.</span>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
+                    <button type="submit" class="vm-btn vm-btn-lg" th:disabled="${myProducts.isEmpty()}">
+                        <i class="bi bi-send"></i> Gửi đề nghị trao đổi
+                    </button>
+                    <a th:href="@{'/product/' + ${target.id}}" class="vm-btn vm-btn-gray vm-btn-lg">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

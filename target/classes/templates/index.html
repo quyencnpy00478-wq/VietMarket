@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Trang chủ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <!-- ============ HERO VIETMARKET ============ -->
+    <section class="vm-section vm-home-hero">
+        <div class="vm-hero-main">
+            <div class="vm-hero-copy">
+                <span class="vm-hero-eyebrow"><i class="bi bi-stars"></i> NỀN TẢNG MUA SẮM & TRAO ĐỔI</span>
+                <h1>Mua sắm thông minh.<br><em>Trao đổi dễ dàng.</em></h1>
+                <p>Khám phá sản phẩm chất lượng từ cộng đồng người bán trên toàn quốc. Tìm món đồ phù hợp, bán lại món đồ bạn không còn cần.</p>
+                <div class="vm-hero-actions">
+                    <a href="/products" class="vm-btn vm-btn-primary">Khám phá sản phẩm <i class="bi bi-arrow-up-right"></i></a>
+                    <a href="/exchange" class="vm-btn vm-btn-hero-secondary"><i class="bi bi-arrow-left-right"></i> Khám phá trao đổi</a>
+                </div>
+                <div class="vm-hero-proof">
+                    <span><i class="bi bi-shield-check"></i> Giao dịch minh bạch</span>
+                    <span><i class="bi bi-chat-heart"></i> Kết nối trực tiếp</span>
+                    <span><i class="bi bi-recycle"></i> Mua bán bền vững</span>
+                </div>
+            </div>
+            <div class="vm-hero-visual" aria-hidden="true">
+                <div class="vm-hero-orbit vm-hero-orbit-one"></div>
+                <div class="vm-hero-orbit vm-hero-orbit-two"></div>
+                <div class="vm-hero-tile vm-hero-tile-main"><i class="bi bi-bag-heart-fill"></i><strong>VIETMARKET</strong><span>Mỗi món đồ, một cơ hội mới</span></div>
+                <div class="vm-hero-float vm-hero-float-top"><i class="bi bi-lightning-charge-fill"></i><span>Mua sắm tiện lợi</span></div>
+                <div class="vm-hero-float vm-hero-float-bottom"><i class="bi bi-arrow-left-right"></i><span>Trao đổi linh hoạt</span></div>
+            </div>
+        </div>
+        <div class="vm-safety-banner">
+            <i class="bi bi-shield-exclamation" aria-hidden="true"></i>
+            <div class="vm-safety-viewport">
+                <div class="vm-safety-track" id="safety-message">
+                    <span>Cảnh báo an toàn khi trao đổi: Nên gặp trực tiếp ở nơi công cộng, kiểm tra kỹ sản phẩm trước khi trao đổi, không chuyển tiền trước cho người lạ. Nếu thấy dấu hiệu lừa đảo, hãy báo cáo ngay.</span>
+                </div>
+            </div>
+            <button type="button" class="vm-safety-toggle" aria-controls="safety-message"
+                    aria-label="Tạm dừng chữ chạy" title="Tạm dừng chữ chạy" hidden>
+                <i class="bi bi-pause-fill" aria-hidden="true"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- ============ DANH MỤC SẢN PHẨM ============ -->
+    <section class="vm-section">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-grid-3x3-gap"></i> Danh mục sản phẩm</h2>
+            <a href="/products" class="more">Xem tất cả <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-category-picker" th:if="${!categories.isEmpty()}">
+            <div class="vm-cat-grid" id="home-categories">
+                <a th:each="c : ${categories}" th:href="@{'/products?category=' + ${c.id}}" class="vm-cat-item">
+                    <i class="bi" th:classappend="${c.icon}"></i>
+                    <span th:text="${c.name}">Danh mục</span>
+                </a>
+            </div>
+            <button type="button" class="vm-category-toggle" aria-controls="home-categories"
+                    aria-expanded="false" aria-label="Xem thêm danh mục" title="Xem thêm danh mục" hidden>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="vm-card vm-empty" th:if="${categories.isEmpty()}" style="padding:28px 18px">
+            <i class="bi bi-grid"></i>
+            <p style="margin:6px 0 0">Hệ thống chưa có danh mục nào. Quản trị viên có thể thêm danh mục tại trang Quản trị.</p>
+        </div>
+    </section>
+
+    <section class="vm-section" th:if="${latestProducts.isEmpty()}">
+        <div class="vm-card vm-empty" style="padding:36px 20px">
+            <i class="bi bi-shop-window"></i>
+            <h3>Chưa có sản phẩm nào được đăng bán</h3>
+            <p style="max-width:520px;margin:0 auto 18px">
+                Sàn chưa có sản phẩm. Bạn có thể tạo tài khoản để mua hàng hoặc gửi hồ sơ đăng ký mở gian hàng.
+            </p>
+            <div class="vm-empty-actions">
+                <a sec:authorize="isAnonymous()" href="/register" class="vm-btn">Đăng ký tài khoản</a>
+                <a th:if="${currentUser != null and currentUser.seller}" href="/product/new" class="vm-btn">Đăng bán sản phẩm đầu tiên</a>
+                <a sec:authorize="hasRole('ADMIN')" href="/admin/categories" class="vm-btn vm-btn-outline">Thiết lập danh mục</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ SẢN PHẨM NỔI BẬT ============ -->
+    <section class="vm-section" data-reveal th:if="${!featuredProducts.isEmpty()}">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-star-fill" style="color:var(--vm-orange)"></i> Sản phẩm nổi bật</h2>
+            <a href="/products" class="more">Xem thêm <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-grid">
+            <th:block th:each="p : ${featuredProducts}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+
+    <!-- ============ SẢN PHẨM MỚI ĐĂNG ============ -->
+    <section class="vm-section" data-reveal th:if="${!latestProducts.isEmpty()}">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-lightning-charge-fill" style="color:var(--vm-orange)"></i> Sản phẩm mới đăng</h2>
+            <a href="/products?sort=newest" class="more">Xem thêm <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-grid">
+            <th:block th:each="p : ${latestProducts}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+
+    <!-- ============ ĐANG ĐƯỢC TRAO ĐỔI ============ -->
+    <section class="vm-section" data-reveal th:if="${!exchangeProducts.isEmpty()}">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-arrow-left-right" style="color:var(--vm-orange)"></i> Sản phẩm đang được trao đổi</h2>
+            <a href="/exchange" class="more">Xem tất cả <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-grid">
+            <th:block th:each="p : ${exchangeProducts}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+
+    <!-- ============ BÁN CHẠY ============ -->
+    <section class="vm-section" data-reveal th:if="${!bestSelling.isEmpty()}">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-fire" style="color:var(--vm-orange)"></i> Sản phẩm bán chạy</h2>
+            <a href="/products?sort=popular" class="more">Xem thêm <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-grid">
+            <th:block th:each="p : ${bestSelling}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+
+    <!-- ============ GIÁ TỐT ============ -->
+    <section class="vm-section" data-reveal th:if="${!discountProducts.isEmpty()}">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-tags-fill" style="color:var(--vm-orange)"></i> Sản phẩm giá tốt</h2>
+            <a href="/products?sort=price-asc" class="more">Xem thêm <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-grid">
+            <th:block th:each="p : ${discountProducts}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+
+    <!-- ============ SẢN PHẨM GẦN BẠN ============ -->
+    <section class="vm-section" data-reveal th:if="${!nearbyProducts.isEmpty()}">
+        <div class="vm-section-title">
+            <h2>
+                <i class="bi bi-geo-alt-fill" style="color:var(--vm-orange)"></i>
+                Sản phẩm gần bạn
+                <span th:if="${nearbyProvince != null}" style="font-size:13px;font-weight:400;text-transform:none;color:var(--vm-text-muted)"
+                      th:text="' - ' + ${nearbyProvince}"> - Tỉnh</span>
+            </h2>
+            <a href="/products" class="more">Xem thêm <i class="bi bi-chevron-right"></i></a>
+        </div>
+        <div class="vm-grid">
+            <th:block th:each="p : ${nearbyProducts}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+    </section>
+
+    <!-- ============ KHU VỰC TRAO ĐỔI ============ -->
+    <section class="vm-section" data-reveal>
+        <div class="vm-cta-card">
+            <div class="vm-cta-body">
+                <h2 class="vm-cta-title">
+                    <span class="vm-cta-icon" aria-hidden="true"><i class="bi bi-arrow-left-right"></i></span>
+                    <span>Khu vực trao đổi hàng hóa</span>
+                </h2>
+                <p class="vm-cta-desc">
+                    Bạn có món đồ không dùng nữa? Đăng lên để trao đổi với người khác.
+                    Có thể trao đổi ngang hoặc bù thêm tiền, thương lượng trực tiếp qua tin nhắn.
+                </p>
+            </div>
+            <div class="vm-cta-actions">
+                <a href="/exchange" class="vm-btn vm-btn-outline">Xem tin trao đổi</a>
+                <a th:if="${currentUser != null and currentUser.seller}" href="/product/new" class="vm-btn">Đăng tin trao đổi</a>
+                <a sec:authorize="isAnonymous()" href="/register" class="vm-btn">Đăng ký tham gia</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ============ KHU VỰC NGƯỜI BÁN ============ -->
+    <section class="vm-section" data-reveal>
+        <div class="vm-cta-card">
+            <div class="vm-cta-body">
+                <h2 class="vm-cta-title">
+                    <span class="vm-cta-icon" aria-hidden="true"><i class="bi bi-shop"></i></span>
+                    <span>Kênh người bán &amp; doanh nghiệp</span>
+                </h2>
+                <p class="vm-cta-desc">
+                    Quản lý sản phẩm, đơn hàng, doanh thu và đánh giá trong một dashboard duy nhất.
+                    Đăng ký mở gian hàng nhanh chóng và minh bạch.
+                </p>
+            </div>
+            <div class="vm-cta-actions">
+                <a th:if="${currentUser != null and currentUser.seller}" href="/seller" class="vm-btn">Vào kênh người bán</a>
+                <a th:if="${currentUser != null and currentUser.seller}" href="/product/new" class="vm-btn vm-btn-outline">Đăng bán ngay</a>
+                <a sec:authorize="isAnonymous()" href="/login" class="vm-btn">Đăng nhập để mở gian hàng</a>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tổng quan & thống kê CSKH')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('dashboard')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-headset"></i> Trung tâm chăm sóc khách hàng</h2>
+                    <span style="font-size:13px;color:#757575"
+                          th:text="'Cập nhật: ' + ${#temporals.format(#temporals.createNow(), 'dd/MM/yyyy HH:mm')}">Cập nhật</span>
+                </div>
+
+                <!-- 5 chỉ số chính -->
+                <div class="vm-stat-grid" style="margin-bottom:20px">
+                    <a href="/cs/tickets" class="vm-stat" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-ticket-detailed"></i> Tổng yêu cầu</div>
+                        <div class="value" th:text="${totalTickets}">0</div>
+                    </a>
+                    <a href="/cs/tickets?status=NEW" class="vm-stat yellow" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-plus-circle"></i> Yêu cầu mới</div>
+                        <div class="value" th:text="${newTickets}">0</div>
+                    </a>
+                    <a href="/cs/tickets?status=IN_PROGRESS" class="vm-stat navy" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-hourglass-split"></i> Đang xử lý</div>
+                        <div class="value" th:text="${inProgressTickets}">0</div>
+                    </a>
+                    <a href="/cs/tickets?status=RESOLVED" class="vm-stat green" style="text-decoration:none">
+                        <div class="label"><i class="bi bi-check-circle"></i> Đã hoàn thành</div>
+                        <div class="value" th:text="${resolvedTickets}">0</div>
+                    </a>
+                    <a href="/cs/tickets" class="vm-stat" style="text-decoration:none;background:#fdecea;color:#c0392b">
+                        <div class="label"><i class="bi bi-alarm"></i> Quá hạn</div>
+                        <div class="value" th:text="${overdueTickets}">0</div>
+                    </a>
+                </div>
+
+                <!-- Biểu đồ -->
+                <div class="vm-grid vm-admin-two-col" style="grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-calendar-week"></i> Yêu cầu 14 ngày gần nhất</h4>
+                        <div class="vm-bar-chart" style="display:flex;align-items:flex-end;gap:4px;height:140px">
+                            <th:block th:each="e : ${dailyChart}">
+                                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                                    <span style="font-size:11px;color:#666" th:text="${e.value}">0</span>
+                                    <div class="vm-bar-col"
+                                         th:style="'height:' + ${e.value == 0 ? 4 : (e.value * 100 / dailyMax)} + 'px;background:#e67e22;border-radius:4px 4px 0 0;width:100%'"></div>
+                                    <span style="font-size:10px;color:#999" th:text="${e.key}">dd/MM</span>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-calendar-month"></i> Yêu cầu theo tháng</h4>
+                        <div class="vm-bar-chart" style="display:flex;align-items:flex-end;gap:6px;height:140px">
+                            <th:block th:each="e : ${monthlyChart}">
+                                <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+                                    <span style="font-size:11px;color:#666" th:text="${e.value}">0</span>
+                                    <div class="vm-bar-col"
+                                         th:style="'height:' + ${e.value == 0 ? 4 : (e.value * 100 / monthlyMax)} + 'px;background:#2c3e50;border-radius:4px 4px 0 0;width:100%'"></div>
+                                    <span style="font-size:10px;color:#999" th:text="${e.key}">T</span>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hài lòng khách hàng -->
+                <div class="vm-card" style="padding:16px;margin-bottom:20px">
+                    <h4 style="margin:0 0 12px"><i class="bi bi-emoji-smile"></i> Mức độ hài lòng khách hàng</h4>
+                    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+                        <div style="text-align:center">
+                            <div style="font-size:40px;font-weight:800;color:#e67e22" th:text="${avgSatisfaction}">0.0</div>
+                            <div class="vm-stars" th:title="'Điểm trung bình'">
+                                <th:block th:each="i : ${#numbers.sequence(1,5)}">
+                                    <i th:classappend="${i <= avgSatisfaction} ? 'bi bi-star-fill' : 'bi bi-star'" style="color:#f1c40f"></i>
+                                </th:block>
+                            </div>
+                            <div style="font-size:12px;color:#888" th:text="'(' + ${ratedCount} + ' lượt đánh giá)'">(0 lượt)</div>
+                        </div>
+                        <div style="flex:1;min-width:200px">
+                            <th:block th:each="row : ${satisfactionDist}">
+                                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                                    <span style="width:60px;font-size:13px" th:text="${row[0]} + ' sao'">5 sao</span>
+                                    <div style="flex:1;background:#eee;border-radius:6px;height:14px">
+                                        <div th:style="'width:' + ${ratedCount == 0 ? 0 : (row[1] * 100 / ratedCount)} + '%;background:#f1c40f;height:14px;border-radius:6px'"></div>
+                                    </div>
+                                    <span style="width:30px;font-size:12px;color:#666" th:text="${row[1]}">0</span>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Khối phụ -->
+                <div class="vm-grid vm-admin-two-col" style="grid-template-columns:1fr 1fr;gap:16px">
+                    <div class="vm-card" style="padding:16px">
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                            <h4 style="margin:0"><i class="bi bi-ticket-detailed"></i> Yêu cầu mới nhất</h4>
+                            <a href="/cs/tickets" class="vm-btn vm-btn-sm vm-btn-outline">Xem tất cả</a>
+                        </div>
+                        <div th:if="${#lists.isEmpty(recentTickets)}" class="vm-empty">Chưa có yêu cầu hỗ trợ nào.</div>
+                        <th:block th:each="t : ${recentTickets}">
+                            <a th:href="@{/cs/tickets/{id}(id=${t.id})}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f0f0f0;text-decoration:none;color:inherit">
+                                <div>
+                                    <div style="font-weight:600" th:text="${t.subject}">Tiêu đề</div>
+                                    <div style="font-size:12px;color:#888" th:text="${t.code} + ' · ' + ${t.customer.fullName}">Mã</div>
+                                </div>
+                                <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(t.status.name())}" th:text="${t.status.label}">Mới</span>
+                            </a>
+                        </th:block>
+                    </div>
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-arrow-return-left"></i> Đổi trả &amp; Khiếu nại</h4>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                            <a href="/cs/returns?status=PENDING" class="vm-stat" style="text-decoration:none;padding:14px">
+                                <div class="label">Đổi trả chờ xử lý</div>
+                                <div class="value" th:text="${pendingReturns}">0</div>
+                            </a>
+                            <a href="/cs/complaints" class="vm-stat yellow" style="text-decoration:none;padding:14px">
+                                <div class="label">Khiếu nại đang mở</div>
+                                <div class="value" th:text="${openComplaints}">0</div>
+                            </a>
+                            <a href="/cs/chat" class="vm-stat navy" style="text-decoration:none;padding:14px">
+                                <div class="label">Tin nhắn chưa đọc</div>
+                                <div class="value" th:text="${unreadMessages}">0</div>
+                            </a>
+                            <a href="#thong-ke" class="vm-btn vm-btn-outline">Xem thống kê xử lý</a>
+                        </div>
+                    </div>
+                </div>
+
+                <section class="vm-section" id="thong-ke">
+                    <div class="vm-section-title">
+                        <h3><i class="bi bi-bar-chart"></i> Thống kê xử lý</h3>
+                    </div>
+                    <div class="vm-stat-grid" style="margin-bottom:16px">
+                        <div class="vm-stat green">
+                            <div class="label"><i class="bi bi-check2-circle"></i> Tỷ lệ xử lý</div>
+                            <div class="value" th:text="${successRate} + '%'">0%</div>
+                        </div>
+                        <div class="vm-stat yellow">
+                            <div class="label"><i class="bi bi-clock"></i> TG xử lý TB</div>
+                            <div class="value" th:text="${avgResolutionHours != null ? #numbers.formatDecimal(avgResolutionHours, 1, 1) + 'h' : '—'}">—</div>
+                        </div>
+                    </div>
+
+                    <div class="vm-grid vm-admin-two-col" style="grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+                        <div class="vm-card" style="padding:16px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-tags"></i> Ticket theo loại yêu cầu</h4>
+                            <div th:if="${#lists.isEmpty(categoryChart)}" class="vm-hint">Chưa có dữ liệu.</div>
+                            <div th:each="row : ${categoryChart}" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span th:text="${row[0]}">Loại</span>
+                                <strong th:text="${row[1]}">0</strong>
+                            </div>
+                        </div>
+    
+                        <div class="vm-card" style="padding:16px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-arrow-return-left"></i> Đổi trả &amp; hoàn tiền</h4>
+                            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span>Đổi trả chờ xử lý</span><strong th:text="${pendingReturns}">0</strong>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span>Đổi trả đã chấp nhận</span><strong th:text="${returnApproved}">0</strong>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span>Đổi trả hoàn tất</span><strong th:text="${returnCompleted}">0</strong>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span>Hoàn tiền chờ duyệt</span><strong th:text="${refundPending}">0</strong>
+                            </div>
+                            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:13px">
+                                <span>Hoàn tiền đã chi</span><strong th:text="${refundPaid}">0</strong>
+                            </div>
+                        </div>
+                    </div>
+    
+                    <div class="vm-grid vm-admin-two-col" style="grid-template-columns:1fr 1fr;gap:16px">
+                        <div class="vm-card" style="padding:16px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-people"></i> Hiệu suất nhân viên CSKH</h4>
+                            <div th:if="${#lists.isEmpty(staffPerf)}" class="vm-hint">Chưa có dữ liệu.</div>
+                            <div th:each="row : ${staffPerf}" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span th:text="${row[0]}">NV</span>
+                                <strong th:text="${row[1]} + ' ticket'">0</strong>
+                            </div>
+                        </div>
+    
+                        <div class="vm-card" style="padding:16px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-star-half"></i> Đánh giá nhân viên</h4>
+                            <div th:if="${#lists.isEmpty(staffSat)}" class="vm-hint">Chưa có đánh giá.</div>
+                            <div th:each="row : ${staffSat}" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:13px">
+                                <span th:text="${row[0]}">NV</span>
+                                <strong th:text="${#numbers.formatDecimal(row[1], 1, 1)} + '/5 (' + ${row[2]} + ')'">0</strong>
+                            </div>
+                        </div>
+                    </div>
+    
+                    <div class="vm-card" style="padding:16px;margin-top:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-exclamation-triangle"></i> Khiếu nại</h4>
+                        <div style="display:flex;gap:24px;flex-wrap:wrap;font-size:14px">
+                            <div><span style="color:#888">Tổng:</span> <strong th:text="${complaintTotal}">0</strong></div>
+                            <div><span style="color:#888">Đang mở:</span> <strong th:text="${openComplaints}">0</strong></div>
+                            <div><span style="color:#888">Đã chuyển Admin:</span> <strong th:text="${complaintEscalated}">0</strong></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

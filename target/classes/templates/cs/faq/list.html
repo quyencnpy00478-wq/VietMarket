@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Quản lý FAQ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside sec:authorize="hasRole('ADMIN')" th:replace="~{fragments/layout :: adminSide('faq')}"></aside>
+            <aside sec:authorize="!hasRole('ADMIN')" th:replace="~{fragments/layout :: csSide('faq')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-question-circle"></i> Câu hỏi thường gặp</h2>
+                    <a href="/cs/faq/new" class="vm-btn vm-btn-sm"><i class="bi bi-plus-circle"></i> Thêm / đề xuất</a>
+                </div>
+
+                <form action="/cs/faq" method="get" class="vm-card" style="padding:14px;margin-bottom:16px">
+                    <div style="display:flex;gap:10px">
+                        <input class="vm-input" type="text" name="q" th:value="${q}"
+                               placeholder="Tìm câu hỏi hoặc câu trả lời..." style="flex:1">
+                        <button class="vm-btn" type="submit"><i class="bi bi-search"></i> Tìm</button>
+                        <a href="/cs/faq" class="vm-btn vm-btn-gray">Xóa</a>
+                    </div>
+                </form>
+
+                <div th:if="${!#lists.isEmpty(proposals)}" class="vm-card" style="padding:16px;margin-bottom:16px;background:#fff8e1;border-left:3px solid #f39c12">
+                    <h4 style="margin:0 0 10px"><i class="bi bi-hourglass-split"></i> Câu hỏi đề xuất chờ duyệt
+                        <span class="vm-tag vm-tag-pending" th:text="${#lists.size(proposals)}">0</span>
+                    </h4>
+                    <div th:each="p : ${proposals}" style="padding:8px 0;border-bottom:1px solid #f0e6c8">
+                        <div style="font-weight:600;font-size:14px" th:text="${p.question}">Q</div>
+                        <div style="font-size:13px;color:#666;margin-top:2px" th:text="${p.answer}">A</div>
+                        <div style="font-size:11px;color:#999;margin-top:4px"
+                             th:text="'Đề xuất bởi ' + ${p.createdBy != null ? p.createdBy.fullName : '—'}">by</div>
+                        <form sec:authorize="hasRole('ADMIN')" th:action="@{/cs/faq/{id}/approve(id=${p.id})}" method="post">
+                            <button type="submit" class="vm-btn vm-btn-sm vm-btn-green">Duyệt câu hỏi</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead><tr><th style="width:60px">#</th><th>Câu hỏi</th><th>Nhóm</th><th>Trạng thái</th><th></th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(faqs)}">
+                                <td colspan="5" class="vm-empty">Chưa có câu hỏi nào.</td>
+                            </tr>
+                            <tr th:each="f, st : ${faqs}">
+                                <td th:text="${st.count}">1</td>
+                                <td>
+                                    <div style="font-weight:600" th:text="${f.question}">Q</div>
+                                    <div style="font-size:12px;color:#777;margin-top:2px" th:text="${f.answer}">A</div>
+                                </td>
+                                <td th:text="${f.category != null ? f.category : '—'}">—</td>
+                                <td>
+                                    <span class="vm-tag" th:classappend="${f.status == 'PUBLISHED'} ? 'vm-tag-available' : 'vm-tag-pending'"
+                                          th:text="${f.status == 'PUBLISHED' ? 'Đã đăng' : 'Đề xuất'}">—</span>
+                                </td>
+                                <td>
+                                    <a th:href="@{/cs/faq/{id}/edit(id=${f.id})}" class="vm-btn vm-btn-sm vm-btn-outline">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

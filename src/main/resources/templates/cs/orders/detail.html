@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chi tiết đơn hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('orders')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-receipt"></i> Đơn hàng <span th:text="${order.code}">VM</span></h2>
+                    <a href="/cs/orders" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách</a>
+                </div>
+
+                <div class="vm-card" style="padding:12px 14px;margin-bottom:16px;background:#fff8e1;border-left:3px solid #f39c12">
+                    <div style="font-size:13px;color:#7a5c00">
+                        <i class="bi bi-lock"></i> Chế độ <strong>chỉ đọc</strong> — CSKH không được sửa giá, xóa đơn hay thay đổi thông tin đơn hàng.
+                    </div>
+                </div>
+
+                <div class="vm-grid" style="grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-person"></i> Người mua</h4>
+                        <div style="font-weight:600" th:text="${order.buyer.fullName}">Tên</div>
+                        <div style="font-size:13px;color:#666" th:text="${order.buyer.email}">email</div>
+                        <div style="font-size:13px;color:#666" th:text="${order.buyer.phone != null ? order.buyer.phone : '—'}">phone</div>
+                        <a th:href="@{/cs/customers/{id}(id=${order.buyer.id})}" class="vm-btn vm-btn-sm vm-btn-outline" style="margin-top:10px">
+                            <i class="bi bi-person-badge"></i> Xem hồ sơ
+                        </a>
+                    </div>
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-shop"></i> Người bán</h4>
+                        <div style="font-weight:600" th:text="${order.seller.fullName}">Tên</div>
+                        <div style="font-size:13px;color:#666" th:text="${order.seller.email}">email</div>
+                        <div style="font-size:13px;color:#666" th:text="${order.seller.phone != null ? order.seller.phone : '—'}">phone</div>
+                        <a th:href="@{/cs/customers/{id}(id=${order.seller.id})}" class="vm-btn vm-btn-sm vm-btn-outline" style="margin-top:10px">
+                            <i class="bi bi-person-badge"></i> Xem hồ sơ
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Sản phẩm -->
+                <div class="vm-card" style="padding:0;margin-bottom:16px">
+                    <div style="padding:16px 16px 0"><h4 style="margin:0"><i class="bi bi-box-seam"></i> Sản phẩm trong đơn</h4></div>
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead><tr><th>Sản phẩm</th><th>Đơn giá</th><th>SL</th><th>Thành tiền</th></tr></thead>
+                            <tbody>
+                            <tr th:each="d : ${order.details}">
+                                <td>
+                                    <div style="display:flex;gap:10px;align-items:center">
+                                        <img th:if="${d.productImage != null}" th:src="${d.productImage}" alt=""
+                                             style="width:44px;height:44px;object-fit:cover;border-radius:6px">
+                                        <span th:text="${d.productName}">SP</span>
+                                    </div>
+                                </td>
+                                <td th:text="${#numbers.formatDecimal(d.unitPrice, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</td>
+                                <td th:text="${d.quantity}">1</td>
+                                <td th:text="${#numbers.formatDecimal(d.unitPrice * d.quantity, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="vm-grid" style="grid-template-columns:1fr 1fr;gap:16px">
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-truck"></i> Giao hàng &amp; Thanh toán</h4>
+                        <div class="vm-summary-row" style="display:flex;justify-content:space-between;padding:6px 0">
+                            <span style="color:#888">Người nhận</span><span th:text="${order.receiverName}">—</span>
+                        </div>
+                        <div class="vm-summary-row" style="display:flex;justify-content:space-between;padding:6px 0">
+                            <span style="color:#888">Điện thoại</span><span th:text="${order.receiverPhone}">—</span>
+                        </div>
+                        <div class="vm-summary-row" style="display:flex;justify-content:space-between;padding:6px 0;gap:12px">
+                            <span style="color:#888;flex-shrink:0">Địa chỉ</span>
+                            <span style="text-align:right" th:text="${order.shippingAddress}">—</span>
+                        </div>
+                        <div class="vm-summary-row" style="display:flex;justify-content:space-between;padding:6px 0">
+                            <span style="color:#888">Phương thức TT</span><span th:text="${order.paymentMethod}">COD</span>
+                        </div>
+                        <div class="vm-summary-row" style="display:flex;justify-content:space-between;padding:6px 0">
+                            <span style="color:#888">Trạng thái đơn</span>
+                            <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(order.status.name())}"
+                                  th:text="${order.status.label}">—</span>
+                        </div>
+                        <div th:if="${order.note != null}" style="margin-top:10px;padding:10px;background:#f8f9fa;border-radius:6px;font-size:13px"
+                             th:text="'Ghi chú: ' + ${order.note}">note</div>
+                    </div>
+
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-calculator"></i> Tổng kết</h4>
+                        <div style="display:flex;justify-content:space-between;padding:6px 0">
+                            <span style="color:#888">Tạm tính</span>
+                            <span th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:6px 0">
+                            <span style="color:#888">Phí vận chuyển</span>
+                            <span th:text="${#numbers.formatDecimal(order.shippingFee, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</span>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid #eee;margin-top:6px">
+                            <strong>Tổng cộng</strong>
+                            <strong style="color:#e67e22;font-size:18px"
+                                    th:text="${#numbers.formatDecimal(order.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</strong>
+                        </div>
+                        <div style="font-size:12px;color:#999;margin-top:8px"
+                             th:text="'Cập nhật: ' + ${#temporals.format(order.updatedAt, 'dd/MM/yyyy HH:mm')}">—</div>
+                    </div>
+                </div>
+
+                <!-- Lịch sử đơn của người mua -->
+                <div class="vm-card" style="padding:16px;margin-top:16px">
+                    <h4 style="margin:0 0 12px"><i class="bi bi-clock-history"></i> Lịch sử đơn hàng của người mua</h4>
+                    <div th:if="${#lists.isEmpty(buyerHistory)}" class="vm-hint">Chưa có đơn nào khác.</div>
+                    <th:block th:each="o : ${buyerHistory}">
+                        <a th:href="@{/cs/orders/{id}(id=${o.id})}"
+                           style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;text-decoration:none;color:inherit">
+                            <div>
+                                <div style="font-size:13px;font-weight:600" th:text="${o.code}">VM</div>
+                                <div style="font-size:11px;color:#999" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy')}">—</div>
+                            </div>
+                            <div style="text-align:right">
+                                <div style="font-size:13px" th:text="${#numbers.formatDecimal(o.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</div>
+                                <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(o.status.name())}"
+                                      th:text="${o.status.label}">—</span>
+                            </div>
+                        </a>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

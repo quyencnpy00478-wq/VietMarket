@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý tài khoản')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('users')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-people"></i> Quản lý tài khoản</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' tài khoản'">0</span>
+                </div>
+
+                <form method="get" action="/admin/users" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm theo họ tên, email, SĐT hoặc tên gian hàng...">
+                    <select name="role" class="vm-select">
+                        <option value="">Tất cả vai trò</option>
+                        <option value="ADMIN" th:selected="${selectedRole == 'ADMIN'}">ADMIN</option>
+                        <option value="CUSTOMER" th:selected="${selectedRole == 'CUSTOMER'}">CUSTOMER</option>
+                    </select>
+                    <select name="enabled" class="vm-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="true" th:selected="${selectedEnabled != null and selectedEnabled}">Hoạt động</option>
+                        <option value="false" th:selected="${selectedEnabled != null and !selectedEnabled}">Đã khóa</option>
+                    </select>
+                    <select class="vm-select" name="accountStatus" aria-label="Trạng thái tài khoản">
+                        <option value="">Tất cả trạng thái duyệt</option>
+                        <option th:each="state : ${accountStatuses}" th:value="${state}" th:text="${state}"
+                                th:selected="${state == selectedAccountStatus}"></option>
+                    </select>
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Lọc</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${users.isEmpty()}">
+                    <i class="bi bi-people"></i>
+                    <h3>Không tìm thấy tài khoản nào</h3>
+                </div>
+
+                <div class="vm-card" th:if="${!users.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Người dùng</th>
+                                <th>Email</th>
+                                <th>SĐT</th>
+                                <th>Vai trò</th>
+                                <th>Trạng thái</th>
+                                <th class="vm-table-col-actions">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="u : ${users}">
+                                <td>
+                                    <div style="display:flex;gap:9px;align-items:center">
+                                        <div class="vm-avatar sm">
+                                            <span th:text="${#strings.substring(u.fullName, 0, 1)}">A</span>
+                                        </div>
+                                        <div>
+                                            <a th:href="@{'/admin/users/' + ${u.id}}" style="font-size:13px;font-weight:600" th:text="${u.fullName}">Tên</a>
+                                            <div style="font-size:11.5px;color:#757575" th:text="${u.province ?: 'Chưa cập nhật'}">Tỉnh</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td style="font-size:12.5px" th:text="${u.email}">email</td>
+                                <td style="font-size:12.5px" th:text="${u.phone}">SĐT</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${u.role.name == 'ADMIN'} ? 'vm-tag-completed' : (${u.role.name == 'CUSTOMER'} ? 'vm-tag-available' : 'vm-tag-confirmed')"
+                                          th:text="${u.role.name}">USER</span>
+                                </td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${u.enabled} ? 'vm-tag-available' : 'vm-tag-cancelled'"
+                                          th:text="${u.enabled} ? 'Hoạt động' : 'Đã khóa'">Hoạt động</span>
+                                </td>
+                                <td class="vm-table-col-actions">
+                                    <div class="vm-table-actions">
+                                        <a th:href="@{'/admin/users/' + ${u.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Chi tiết</a>
+                                        <form th:action="@{'/admin/users/' + ${u.id} + '/toggle'}" method="post"
+                                              th:if="${u.role.name != 'ADMIN'}">
+                                            <button type="submit" class="vm-btn vm-btn-sm"
+                                                    th:classappend="${u.enabled} ? 'vm-btn-gray' : 'vm-btn-green'"
+                                                    th:attr="data-confirm=${u.enabled} ? 'Khóa tài khoản này?' : 'Mở khóa tài khoản này?'">
+                                                <i class="bi" th:classappend="${u.enabled} ? 'bi-lock' : 'bi-unlock'"></i>
+                                                <span th:text="${u.enabled} ? 'Khóa' : 'Mở khóa'">Khóa</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${page.totalPages > 1}">
+                    <a th:if="${page.hasPrevious()}" th:href="@{/admin/users(q=${q}, role=${selectedRole}, enabled=${selectedEnabled},accountStatus=${selectedAccountStatus}, page=${page.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                        <a th:if="${i >= page.number - 2 and i <= page.number + 2}"
+                           th:href="@{/admin/users(q=${q}, role=${selectedRole}, enabled=${selectedEnabled},accountStatus=${selectedAccountStatus}, page=${i})}"
+                           th:text="${i + 1}" th:classappend="${i == page.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${page.hasNext()}" th:href="@{/admin/users(q=${q}, role=${selectedRole}, enabled=${selectedEnabled},accountStatus=${selectedAccountStatus}, page=${page.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

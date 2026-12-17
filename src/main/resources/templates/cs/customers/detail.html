@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ sơ khách hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('customers')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-person-badge"></i> <span th:text="${customer.fullName}">Khách</span></h2>
+                    <a href="/cs/customers" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Danh sách</a>
+                </div>
+
+                <!-- Thông tin + số liệu -->
+                <div class="vm-grid" style="grid-template-columns:1fr 2fr;gap:16px;margin-bottom:16px;align-items:start">
+                    <div class="vm-card" style="padding:18px;text-align:center">
+                        <img th:if="${customer.avatar != null}" th:src="${customer.avatar}" alt="avatar"
+                             style="width:88px;height:88px;border-radius:50%;object-fit:cover;margin-bottom:10px">
+                        <div th:unless="${customer.avatar != null}"
+                             style="width:88px;height:88px;border-radius:50%;background:#e67e22;color:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;margin:0 auto 10px"
+                             th:text="${#strings.substring(customer.fullName,0,1)}">A</div>
+                        <h3 style="margin:0 0 4px" th:text="${customer.fullName}">Tên</h3>
+                        <div style="font-size:13px;color:#888" th:text="${customer.email}">email</div>
+                        <div style="font-size:13px;color:#888" th:text="${customer.phone != null ? customer.phone : 'Chưa có SĐT'}">—</div>
+                        <div style="margin-top:10px">
+                            <span class="vm-tag" th:text="${customer.role != null ? customer.role.name : '—'}">USER</span>
+                            <span class="vm-tag" th:classappend="${customer.enabled} ? 'vm-tag-available' : 'vm-tag-hidden'"
+                                  th:text="${customer.enabled ? 'Hoạt động' : 'Bị khóa'}">OK</span>
+                        </div>
+                        <div style="font-size:12px;color:#999;margin-top:10px"
+                             th:text="'Tham gia: ' + ${customer.createdAt != null ? #temporals.format(customer.createdAt, 'dd/MM/yyyy') : '—'}">—</div>
+                        <div th:if="${customer.province != null}" style="font-size:12px;color:#999"
+                             th:text="${customer.province}">Tỉnh</div>
+
+                        <div style="display:flex;gap:8px;margin-top:14px">
+                            <form th:action="@{/cs/chat/open}" method="post" style="flex:1">
+                                <input type="hidden" name="userId" th:value="${customer.id}">
+                                <button class="vm-btn vm-btn-sm vm-btn-block" type="submit">
+                                    <i class="bi bi-chat-dots"></i> Nhắn tin
+                                </button>
+                            </form>
+                            <a th:href="@{/cs/tickets/new(customerId=${customer.id})}"
+                               class="vm-btn vm-btn-sm vm-btn-outline" style="flex:1">
+                                <i class="bi bi-ticket"></i> Tạo ticket
+                            </a>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="vm-stat-grid" style="margin-bottom:16px">
+                            <div class="vm-stat">
+                                <div class="label"><i class="bi bi-bag"></i> Đơn mua</div>
+                                <div class="value" th:text="${summary['orderCount']}">0</div>
+                            </div>
+                            <div class="vm-stat green">
+                                <div class="label"><i class="bi bi-cash"></i> Tổng chi</div>
+                                <div class="value" style="font-size:18px"
+                                     th:text="${#numbers.formatDecimal(summary['totalSpent'], 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</div>
+                            </div>
+                            <div class="vm-stat yellow">
+                                <div class="label"><i class="bi bi-ticket"></i> Ticket</div>
+                                <div class="value" th:text="${summary['ticketCount']}">0</div>
+                            </div>
+                            <div class="vm-stat navy">
+                                <div class="label"><i class="bi bi-exclamation-triangle"></i> Khiếu nại</div>
+                                <div class="value" th:text="${summary['complaintCount']}">0</div>
+                            </div>
+                        </div>
+
+                        <!-- Ghi chú chăm sóc -->
+                        <div class="vm-card" style="padding:16px">
+                            <h4 style="margin:0 0 12px"><i class="bi bi-journal-text"></i> Ghi chú chăm sóc</h4>
+                            <form class="vm-customer-recommendation"
+                                  th:if="${customer.effectiveAccountStatus.name() == 'APPROVED' and customer.role.name == 'CUSTOMER'}"
+                                  th:action="@{/cs/customers/{id}/suspension-recommendation(id=${customer.id})}" method="post">
+                                <strong>Đề xuất tạm khóa tài khoản</strong>
+                                <label>Lý do <textarea name="reason" required maxlength="450" class="vm-input"></textarea></label>
+                                <button class="vm-btn" type="submit">Gửi đề xuất cho Admin</button>
+                            </form>
+                            <form th:action="@{/cs/customers/{id}/notes(id=${customer.id})}" method="post"
+                                  class="vm-customer-note">
+                                <input class="vm-input" type="text" name="note" maxlength="1000" required
+                                       placeholder="Ghi chú về khách hàng này..." aria-label="Ghi chú về khách hàng">
+                                <button class="vm-btn vm-btn-sm" type="submit"><i class="bi bi-plus"></i> Lưu</button>
+                            </form>
+                            <div th:if="${#lists.isEmpty(notes)}" class="vm-hint">Chưa có ghi chú nào.</div>
+                            <th:block th:each="n : ${notes}">
+                                <div style="padding:8px 0;border-bottom:1px solid #f0f0f0">
+                                    <div style="font-size:13px" th:text="${n.note}">note</div>
+                                    <div style="font-size:11px;color:#999"
+                                         th:text="${n.staff.fullName} + ' · ' + ${#temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm')}">by</div>
+                                </div>
+                            </th:block>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lịch sử mua hàng -->
+                <div class="vm-card" style="padding:0;margin-bottom:16px">
+                    <div style="padding:16px 16px 0"><h4 style="margin:0"><i class="bi bi-bag-check"></i> Lịch sử mua hàng</h4></div>
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead><tr><th>Mã đơn</th><th>Ngày</th><th>Sản phẩm</th><th>Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(purchases)}"><td colspan="6" class="vm-empty">Chưa có đơn hàng.</td></tr>
+                            <tr th:each="o : ${purchases}">
+                                <td><a th:href="@{/cs/orders/{id}(id=${o.id})}" th:text="${o.code}">VM</a></td>
+                                <td th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy')}">—</td>
+                                <td th:text="${o.totalQuantity} + ' sản phẩm'">1</td>
+                                <td th:text="${#numbers.formatDecimal(o.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' đ'">0</td>
+                                <td><span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(o.status.name())}"
+                                          th:text="${o.status.label}">—</span></td>
+                                <td><a th:href="@{/cs/orders/{id}(id=${o.id})}" class="vm-btn vm-btn-sm vm-btn-outline"><i class="bi bi-eye"></i></a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Ticket + khiếu nại + đổi trả -->
+                <div class="vm-grid" style="grid-template-columns:1fr 1fr;gap:16px">
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-ticket-detailed"></i> Lịch sử hỗ trợ</h4>
+                        <div th:if="${#lists.isEmpty(tickets)}" class="vm-hint">Chưa có yêu cầu hỗ trợ.</div>
+                        <th:block th:each="t : ${tickets}">
+                            <a th:href="@{/cs/tickets/{id}(id=${t.id})}"
+                               style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;text-decoration:none;color:inherit">
+                                <div>
+                                    <div style="font-size:13px;font-weight:600" th:text="${t.subject}">Tiêu đề</div>
+                                    <div style="font-size:11px;color:#999" th:text="${t.code}">TK</div>
+                                </div>
+                                <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.label}">—</span>
+                            </a>
+                        </th:block>
+                    </div>
+                    <div class="vm-card" style="padding:16px">
+                        <h4 style="margin:0 0 12px"><i class="bi bi-exclamation-triangle"></i> Lịch sử khiếu nại</h4>
+                        <div th:if="${#lists.isEmpty(complaints)}" class="vm-hint">Chưa có khiếu nại.</div>
+                        <th:block th:each="c : ${complaints}">
+                            <a th:href="@{/cs/complaints/{id}(id=${c.id})}"
+                               style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;text-decoration:none;color:inherit">
+                                <div>
+                                    <div style="font-size:13px;font-weight:600" th:text="${c.subject}">Tiêu đề</div>
+                                    <div style="font-size:11px;color:#999" th:text="${c.code}">CP</div>
+                                </div>
+                                <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(c.status.name())}"
+                                      th:text="${c.status.label}">—</span>
+                            </a>
+                        </th:block>
+                    </div>
+                </div>
+
+                <div class="vm-card" style="padding:16px;margin-top:16px">
+                    <h4 style="margin:0 0 12px"><i class="bi bi-arrow-return-left"></i> Lịch sử đổi trả</h4>
+                    <div th:if="${#lists.isEmpty(returns)}" class="vm-hint">Chưa có yêu cầu đổi trả.</div>
+                    <th:block th:each="r : ${returns}">
+                        <a th:href="@{/cs/returns/{id}(id=${r.id})}"
+                           style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f0f0;text-decoration:none;color:inherit">
+                            <div>
+                                <div style="font-size:13px;font-weight:600" th:text="${r.reason}">Lý do</div>
+                                <div style="font-size:11px;color:#999" th:text="${r.code} + ' · đơn ' + ${r.order.code}">RT</div>
+                            </div>
+                            <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(r.status.name())}"
+                                  th:text="${r.status.label}">—</span>
+                        </a>
+                    </th:block>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

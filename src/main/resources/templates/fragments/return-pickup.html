@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<ul th:fragment="evidence(order)" class="vm-evidence-list">
+    <li>
+        <a th:if="${order.packingVideo != null}"
+           th:href="@{/orders/{id}/evidence/packing(id=${order.id})}" target="_blank" rel="noopener">Xem video đóng gói của người bán</a>
+        <span th:unless="${order.packingVideo != null}">Người bán chưa tải video đóng gói.</span>
+    </li>
+    <li>
+        <a th:if="${order.unboxingVideo != null}"
+           th:href="@{/orders/{id}/evidence/unboxing(id=${order.id})}" target="_blank" rel="noopener">Xem video mở kiện của người mua</a>
+        <span th:unless="${order.unboxingVideo != null}">Người mua chưa tải video mở kiện.</span>
+    </li>
+</ul>
+<section th:fragment="pickup(ret, buyer, seller, staff)" class="vm-card vm-pickup"
+         th:with="step=${ret.pickupStatus.name()}">
+    <div class="vm-pickup-head">
+        <h3><i class="bi bi-truck"></i> Lấy hàng trả</h3>
+        <span class="vm-pickup-demo">Vận chuyển mô phỏng</span>
+    </div>
+    <p class="vm-pickup-code"><span>Mã lấy hàng</span> <strong th:text="${ret.pickupCode}"></strong></p>
+    <ol class="vm-pickup-stages" aria-label="Tiến trình lấy hàng">
+        <li th:classappend="${step != 'WAITING_BOOKING'} ? 'is-done' : 'is-current'">Chọn lịch</li>
+        <li th:classappend="${ret.pickupScheduledAt != null ? 'is-done' : (step == 'BOOKED' ? 'is-current' : '')}">Xác nhận lịch</li>
+        <li th:classappend="${ret.pickupCollectedAt != null ? 'is-done' : (step == 'SCHEDULED' ? 'is-current' : '')}">Lấy hàng</li>
+        <li th:classappend="${ret.pickupReceivedAt != null ? 'is-done' : (step == 'COLLECTED' ? 'is-current' : '')}">Nhận lại hàng</li>
+    </ol>
+    <p class="vm-pickup-state" th:text="${ret.pickupStatus.label}"></p>
+    <p th:if="${ret.pickupIssue != null}" class="vm-alert vm-alert-warning" th:text="${ret.pickupIssue}"></p>
+
+    <dl class="vm-pickup-facts" th:if="${ret.pickupDate != null and step != 'WAITING_BOOKING'}">
+        <div>
+            <dt>Lịch lấy hàng</dt>
+            <dd th:text="${#temporals.format(ret.pickupDate, 'dd/MM/yyyy') + ' · ' + ret.pickupWindow.label}"></dd>
+        </div>
+        <div th:if="${buyer or staff}">
+            <dt>Liên hệ</dt><dd th:text="${ret.pickupName + ' · ' + ret.pickupPhone}"></dd>
+        </div>
+        <div th:if="${buyer or staff}">
+            <dt>Địa chỉ</dt><dd th:text="${ret.pickupAddress}"></dd>
+        </div>
+        <div th:if="${ret.pickupCollectedAt != null}">
+            <dt>Đã lấy lúc</dt><dd th:text="${#temporals.format(ret.pickupCollectedAt, 'HH:mm dd/MM/yyyy')}"></dd>
+        </div>
+        <div th:if="${ret.pickupReceivedAt != null}">
+            <dt>Đã nhận lúc</dt><dd th:text="${#temporals.format(ret.pickupReceivedAt, 'HH:mm dd/MM/yyyy')}"></dd>
+        </div>
+    </dl>
+    <div th:if="${buyer and step == 'SCHEDULED'}" class="vm-pickup-pin">
+        <span>Mã bàn giao</span> <strong data-pickup-pin th:text="${ret.pickupPin}"></strong>
+        <p>Đọc mã này cho shipper khi bàn giao kiện. Trong bản trình diễn, CSKH nhập mã để ghi nhận đã lấy hàng.</p>
+        <form th:if="${ret.sellerReviewRequired and ret.buyerHandedOverAt == null}" method="post"
+              th:action="@{/orders/{oid}/returns/{rid}/pickup/handover(oid=${ret.order.id},rid=${ret.id})}">
+            <button class="vm-btn" type="submit" data-confirm="Bạn đã giao kiện hàng cho shipper?">Đã bàn giao hàng cho shipper</button>
+        </form>
+        <p th:if="${ret.buyerHandedOverAt != null}">Đã ghi nhận bàn giao. Chờ shipper xác nhận lấy hàng.</p>
+    </div>
+
+    <form th:if="${buyer and (step == 'WAITING_BOOKING' or step == 'BOOKED')}"
+          th:action="@{/orders/{oid}/returns/{rid}/pickup/book(oid=${ret.order.id},rid=${ret.id})}"
+          method="post" class="vm-pickup-form">
+        <label>Ngày lấy hàng
+            <input class="vm-input" type="date" name="date" th:min="${pickupStart}" th:max="${pickupEnd}"
+                   th:value="${ret.pickupDate}" required>
+        </label>
+        <label>Khung giờ
+            <select class="vm-select" name="window" required>
+                <option value="">Chọn khung giờ</option>
+                <option th:each="slot : ${pickupWindows}" th:value="${slot.name()}" th:text="${slot.label}"
+                        th:selected="${slot == ret.pickupWindow}"></option>
+            </select>
+        </label>
+        <label>Tên người giao kiện
+            <input class="vm-input" name="name" minlength="2" maxlength="120" required
+                   th:value="${ret.pickupName ?: ret.order.receiverName}">
+        </label>
+        <label>Số điện thoại
+            <input class="vm-input" type="tel" name="phone" maxlength="16" required
+                   th:value="${ret.pickupPhone ?: ret.order.receiverPhone}">
+        </label>
+        <div class="vm-pickup-wide">
+            <strong>Địa chỉ lấy hàng theo đơn</strong>
+            <p th:text="${ret.order.shippingAddress}"></p>
+        </div>
+        <button class="vm-btn vm-pickup-wide" type="submit" th:text="${step == 'BOOKED'} ? 'Cập nhật lịch lấy hàng' : 'Yêu cầu shipper tới lấy hàng'"></button>
+    </form>
+    <div th:if="${staff}" class="vm-pickup-actions">
+        <form th:if="${step == 'BOOKED'}" th:action="@{/cs/returns/{id}/pickup/schedule(id=${ret.id})}" method="post">
+            <button class="vm-btn vm-btn-sm" type="submit">Xác nhận lịch</button>
+        </form>
+        <p th:if="${step == 'SCHEDULED' and ret.sellerReviewRequired and ret.buyerHandedOverAt == null}">
+            Chờ người mua xác nhận đã bàn giao cho shipper.
+        </p>
+        <form th:if="${step == 'SCHEDULED' and (!ret.sellerReviewRequired or ret.buyerHandedOverAt != null)}"
+              th:action="@{/cs/returns/{id}/pickup/collect(id=${ret.id})}" method="post"
+              class="vm-pickup-inline">
+            <label>Mã bàn giao khách cung cấp
+                <input class="vm-input" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+            </label>
+            <button class="vm-btn vm-btn-sm" type="submit">Xác nhận đã lấy hàng</button>
+        </form>
+        <details th:if="${step == 'BOOKED' or step == 'SCHEDULED'}">
+            <summary>Không lấy được hàng</summary>
+            <form th:action="@{/cs/returns/{id}/pickup/fail(id=${ret.id})}" method="post" class="vm-pickup-inline">
+                <label>Lý do
+                    <input class="vm-input" name="reason" minlength="3" maxlength="450" required>
+                </label>
+                <button class="vm-btn vm-btn-sm" type="submit">Yêu cầu khách đặt lại</button>
+            </form>
+        </details>
+    </div>
+    <form th:if="${seller and step == 'COLLECTED'}" method="post"
+          th:action="@{/orders/{oid}/returns/{rid}/pickup/receive(oid=${ret.order.id},rid=${ret.id})}">
+        <button class="vm-btn vm-btn-green" type="submit"
+                data-confirm="Xác nhận đã nhận và kiểm tra kiện hàng trả?">Đã nhận lại hàng</button>
+    </form>
+</section>
+</body>
+</html>

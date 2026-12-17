@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trung tâm trợ giúp')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="vm-container" style="max-width:960px;margin-top:28px;margin-bottom:48px">
+    <section class="vm-card" style="padding:clamp(20px,5vw,44px);margin-bottom:22px">
+        <h1>Trung tâm trợ giúp VietMarket</h1>
+        <form method="get" th:action="@{/help}" role="search">
+            <label for="help-query">Bạn cần hỗ trợ về vấn đề gì?</label>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+                <input class="vm-input" id="help-query" name="q" type="search" maxlength="160"
+                       style="flex:1;min-width:180px" th:value="${helpQuery}" placeholder="Ví dụ: giao hàng, thanh toán">
+                <button class="vm-btn" type="submit">Tìm câu trả lời</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="vm-card" style="padding:20px;margin-bottom:22px" aria-labelledby="help-actions">
+        <h2 id="help-actions">Liên hệ hỗ trợ</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <a class="vm-btn" th:href="@{/support/new}">Gửi yêu cầu</a>
+            <a class="vm-btn vm-btn-gray" th:href="@{/support/chat}">Trò chuyện với CSKH</a>
+            <a class="vm-btn vm-btn-gray" th:href="@{/support}">Yêu cầu của tôi</a>
+            <a class="vm-btn vm-btn-gray" th:href="@{/support/complaints}">Khiếu nại của tôi</a>
+        </div>
+    </section>
+
+    <section class="vm-card" style="padding:20px" aria-labelledby="help-faq">
+        <h2 id="help-faq">Câu hỏi thường gặp</h2>
+        <p th:if="${questions.isEmpty()}">Không tìm thấy câu trả lời. Bạn có thể gửi yêu cầu hỗ trợ ở trên.</p>
+        <details th:each="faq : ${questions}" style="padding:12px 0;border-bottom:1px solid #e2e8f0">
+            <summary th:text="${faq.question}" style="cursor:pointer;font-weight:600"></summary>
+            <p th:text="${faq.answer}" style="white-space:pre-line;margin-top:8px"></p>
+        </details>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

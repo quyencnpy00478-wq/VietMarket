@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý khách hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('customers')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-people"></i> Quản lý khách hàng</h2>
+                </div>
+
+                <form action="/cs/customers" method="get" class="vm-card" style="padding:14px;margin-bottom:16px">
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                        <div class="vm-form-group" style="flex:2;min-width:220px;margin:0">
+                            <label class="vm-label">Tìm kiếm</label>
+                            <input class="vm-input" type="text" name="q" th:value="${q}"
+                                   placeholder="Tên, email, số điện thoại...">
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:150px;margin:0">
+                            <label class="vm-label">Vai trò</label>
+                            <select class="vm-select" name="role">
+                                <option value="">Tất cả</option>
+                                <option value="USER" th:selected="${role == 'USER'}">Người mua</option>
+                                <option value="SELLER" th:selected="${role == 'SELLER'}">Người bán</option>
+                            </select>
+                        </div>
+                        <button class="vm-btn" type="submit"><i class="bi bi-search"></i> Tìm</button>
+                        <a href="/cs/customers" class="vm-btn vm-btn-gray">Xóa lọc</a>
+                    </div>
+                </form>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Khách hàng</th>
+                                <th>Email</th>
+                                <th>Điện thoại</th>
+                                <th>Vai trò</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày tham gia</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${customers.totalElements == 0}">
+                                <td colspan="7" class="vm-empty">Không tìm thấy khách hàng nào.</td>
+                            </tr>
+                            <tr th:each="c : ${customers.content}">
+                                <td>
+                                    <a th:href="@{/cs/customers/{id}(id=${c.id})}" style="font-weight:600;color:inherit"
+                                       th:text="${c.fullName}">Tên</a>
+                                </td>
+                                <td th:text="${c.email}">email</td>
+                                <td th:text="${c.phone != null ? c.phone : '—'}">—</td>
+                                <td>
+                                    <span class="vm-tag" th:text="${c.role != null ? c.role.name : '—'}">USER</span>
+                                </td>
+                                <td>
+                                    <span class="vm-tag" th:classappend="${c.enabled} ? 'vm-tag-available' : 'vm-tag-hidden'"
+                                          th:text="${c.enabled ? 'Hoạt động' : 'Bị khóa'}">OK</span>
+                                </td>
+                                <td th:text="${c.createdAt != null ? #temporals.format(c.createdAt, 'dd/MM/yyyy') : '—'}">—</td>
+                                <td>
+                                    <a th:href="@{/cs/customers/{id}(id=${c.id})}" class="vm-btn vm-btn-sm vm-btn-outline">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${customers.totalPages > 1}">
+                    <a th:if="${customers.hasPrevious()}"
+                       th:href="@{/cs/customers(q=${q}, role=${role}, page=${customers.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, customers.totalPages - 1)}">
+                        <a th:if="${i >= customers.number - 2 and i <= customers.number + 2}"
+                           th:href="@{/cs/customers(q=${q}, role=${role}, page=${i})}"
+                           th:text="${i + 1}" th:classappend="${i == customers.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${customers.hasNext()}"
+                       th:href="@{/cs/customers(q=${q}, role=${role}, page=${customers.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

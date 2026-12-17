@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Khiếu nại & tranh chấp')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('complaints')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-exclamation-triangle"></i> Khiếu nại &amp; tranh chấp</h2>
+                    <a href="/cs/complaints/new" class="vm-btn vm-btn-sm"><i class="bi bi-plus-circle"></i> Ghi nhận khiếu nại</a>
+                </div>
+
+                <form action="/cs/complaints" method="get" class="vm-card" style="padding:14px;margin-bottom:16px">
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                        <div class="vm-form-group" style="flex:2;min-width:200px;margin:0">
+                            <label class="vm-label">Tìm kiếm</label>
+                            <input class="vm-input" type="text" name="q" th:value="${q}" placeholder="Mã, tiêu đề, người khiếu nại...">
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:150px;margin:0">
+                            <label class="vm-label">Trạng thái</label>
+                            <select class="vm-select" name="status">
+                                <option value="">Tất cả</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${status == s.name()}">—</option>
+                            </select>
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:150px;margin:0">
+                            <label class="vm-label">Loại</label>
+                            <select class="vm-select" name="type">
+                                <option value="">Tất cả</option>
+                                <option value="SELLER" th:selected="${type == 'SELLER'}">Khiếu nại người bán</option>
+                                <option value="BUYER" th:selected="${type == 'BUYER'}">Khiếu nại người mua</option>
+                                <option value="PRODUCT" th:selected="${type == 'PRODUCT'}">Sản phẩm</option>
+                                <option value="PAYMENT" th:selected="${type == 'PAYMENT'}">Thanh toán</option>
+                                <option value="OTHER" th:selected="${type == 'OTHER'}">Khác</option>
+                            </select>
+                        </div>
+                        <button class="vm-btn" type="submit"><i class="bi bi-search"></i> Lọc</button>
+                        <a href="/cs/complaints" class="vm-btn vm-btn-gray">Xóa lọc</a>
+                    </div>
+                </form>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr><th>Mã</th><th>Tiêu đề</th><th>Người khiếu nại</th><th>Bị khiếu nại</th>
+                                <th>Loại</th><th>Trạng thái</th><th>Ngày</th><th></th></tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${complaints.totalElements == 0}">
+                                <td colspan="8" class="vm-empty">Chưa có khiếu nại nào.</td>
+                            </tr>
+                            <tr th:each="c : ${complaints.content}">
+                                <td><a th:href="@{/cs/complaints/{id}(id=${c.id})}" th:text="${c.code}" style="font-weight:600">CP</a></td>
+                                <td style="max-width:220px" th:text="${c.subject}">Tiêu đề</td>
+                                <td th:text="${c.complainant.fullName}">A</td>
+                                <td th:text="${c.accused != null ? c.accused.fullName : '—'}">B</td>
+                                <td th:text="${c.type}">SELLER</td>
+                                <td><span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(c.status.name())}"
+                                          th:text="${c.status.label}">—</span></td>
+                                <td th:text="${#temporals.format(c.createdAt, 'dd/MM/yyyy')}">—</td>
+                                <td><a th:href="@{/cs/complaints/{id}(id=${c.id})}" class="vm-btn vm-btn-sm vm-btn-outline"><i class="bi bi-eye"></i></a></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${complaints.totalPages > 1}">
+                    <a th:if="${complaints.hasPrevious()}" th:href="@{/cs/complaints(q=${q}, status=${status}, type=${type}, page=${complaints.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, complaints.totalPages - 1)}">
+                        <a th:if="${i >= complaints.number - 2 and i <= complaints.number + 2}"
+                           th:href="@{/cs/complaints(q=${q}, status=${status}, type=${type}, page=${i})}"
+                           th:text="${i + 1}" th:classappend="${i == complaints.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${complaints.hasNext()}" th:href="@{/cs/complaints(q=${q}, status=${status}, type=${type}, page=${complaints.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Danh sách yêu cầu hỗ trợ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('tickets')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-ticket-detailed"></i> Yêu cầu hỗ trợ</h2>
+                    <a href="/cs/tickets/new" class="vm-btn vm-btn-sm"><i class="bi bi-plus-circle"></i> Tạo yêu cầu</a>
+                </div>
+
+                <!-- Bộ lọc -->
+                <form action="/cs/tickets" method="get" class="vm-card" style="padding:14px;margin-bottom:16px">
+                    <div class="vm-filter-row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+                        <div class="vm-form-group" style="flex:2;min-width:200px;margin:0">
+                            <label class="vm-label">Tìm kiếm</label>
+                            <input class="vm-input" type="text" name="q" th:value="${q}"
+                                   placeholder="Mã ticket, tiêu đề, tên khách hàng...">
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:150px;margin:0">
+                            <label class="vm-label">Trạng thái</label>
+                            <select class="vm-select" name="status">
+                                <option value="">Tất cả</option>
+                                <option th:each="s : ${statuses}" th:value="${s.name()}"
+                                        th:text="${s.label}" th:selected="${status == s.name()}">Trạng thái</option>
+                            </select>
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:150px;margin:0">
+                            <label class="vm-label">Loại yêu cầu</label>
+                            <select class="vm-select" name="categoryId">
+                                <option value="">Tất cả</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}"
+                                        th:text="${c.name}" th:selected="${categoryId != null and categoryId == c.id}">Loại</option>
+                            </select>
+                        </div>
+                        <div class="vm-form-group" style="flex:1;min-width:150px;margin:0">
+                            <label class="vm-label">Nhân viên</label>
+                            <select class="vm-select" name="assignedId">
+                                <option value="">Tất cả</option>
+                                <option th:each="s : ${staff}" th:value="${s.id}"
+                                        th:text="${s.fullName}" th:selected="${assignedId != null and assignedId == s.id}">NV</option>
+                            </select>
+                        </div>
+                        <button class="vm-btn" type="submit"><i class="bi bi-search"></i> Lọc</button>
+                        <a href="/cs/tickets" class="vm-btn vm-btn-gray">Xóa lọc</a>
+                    </div>
+                </form>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Tiêu đề</th>
+                                <th>Khách hàng</th>
+                                <th>Loại</th>
+                                <th>Ưu tiên</th>
+                                <th>Trạng thái</th>
+                                <th>Phụ trách</th>
+                                <th>Hạn xử lý</th>
+                                <th></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${tickets.totalElements == 0}">
+                                <td colspan="9" class="vm-empty">Không có yêu cầu nào khớp bộ lọc.</td>
+                            </tr>
+                            <tr th:each="t : ${tickets.content}">
+                                <td><a th:href="@{/cs/tickets/{id}(id=${t.id})}" th:text="${t.code}">TK</a></td>
+                                <td style="max-width:260px">
+                                    <a th:href="@{/cs/tickets/{id}(id=${t.id})}" th:text="${t.subject}"
+                                       style="font-weight:600;color:inherit">Tiêu đề</a>
+                                </td>
+                                <td>
+                                    <div th:text="${t.customer.fullName}">Tên</div>
+                                    <div style="font-size:12px;color:#888" th:text="${t.customer.email}">email</div>
+                                </td>
+                                <td th:text="${t.category.name}">Loại</td>
+                                <td>
+                                    <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(t.priority.name())}"
+                                          th:text="${t.priority.label}">BT</span>
+                                </td>
+                                <td>
+                                    <span class="vm-tag" th:classappend="'vm-tag-' + ${#strings.toLowerCase(t.status.name())}"
+                                          th:text="${t.status.label}">Mới</span>
+                                </td>
+                                <td th:text="${t.assignedTo != null ? t.assignedTo.fullName : '—'}">—</td>
+                                <td>
+                                    <span th:if="${t.dueAt != null}"
+                                          th:text="${#temporals.format(t.dueAt, 'dd/MM HH:mm')}"
+                                          th:style="${t.overdue} ? 'color:#c0392b;font-weight:600' : ''">—</span>
+                                    <span th:if="${t.dueAt == null}">—</span>
+                                    <div th:if="${t.overdue}" style="font-size:11px;color:#c0392b">Quá hạn</div>
+                                </td>
+                                <td>
+                                    <a th:href="@{/cs/tickets/{id}(id=${t.id})}" class="vm-btn vm-btn-sm vm-btn-outline">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${tickets.totalPages > 1}">
+                    <a th:if="${tickets.hasPrevious()}"
+                       th:href="@{/cs/tickets(q=${q}, status=${status}, categoryId=${categoryId}, assignedId=${assignedId}, page=${tickets.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, tickets.totalPages - 1)}">
+                        <a th:if="${i >= tickets.number - 2 and i <= tickets.number + 2}"
+                           th:href="@{/cs/tickets(q=${q}, status=${status}, categoryId=${categoryId}, assignedId=${assignedId}, page=${i})}"
+                           th:text="${i + 1}" th:classappend="${i == tickets.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${tickets.hasNext()}"
+                       th:href="@{/cs/tickets(q=${q}, status=${status}, categoryId=${categoryId}, assignedId=${assignedId}, page=${tickets.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

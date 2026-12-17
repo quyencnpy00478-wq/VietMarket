@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Chat hỗ trợ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash vm-cs-chat-layout">
+            <aside th:replace="~{fragments/layout :: csSide('chat')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-chat-dots"></i> Chat hỗ trợ</h2>
+                    <span class="vm-tag vm-tag-new" th:if="${unread > 0}" th:text="${unread} + ' tin chưa đọc'">0</span>
+                </div>
+
+                <div class="vm-cs-chat-grid">
+                    <!-- Hội thoại -->
+                    <div class="vm-card vm-cs-chat-panel">
+                        <div class="vm-cs-chat-panel-title">
+                            <h4 style="margin:0"><i class="bi bi-inbox"></i> Hội thoại của tôi</h4>
+                        </div>
+                        <div th:if="${#lists.isEmpty(conversations)}" class="vm-empty" style="padding:24px">
+                            Chưa có hội thoại nào. Chọn người ở cột bên phải để bắt đầu.
+                        </div>
+                        <a th:each="c : ${conversations}"
+                           th:with="otherName=${c.user1.email == #authentication.name ? c.user2.fullName : c.user1.fullName}"
+                           th:href="@{/cs/chat/{id}(id=${c.id})}"
+                           class="vm-cs-chat-contact">
+                            <div class="vm-cs-chat-avatar"
+                                 th:text="${#strings.substring(otherName,0,1)}">U</div>
+                            <div class="vm-cs-chat-contact-info">
+                                <div style="font-weight:600;font-size:14px" th:text="${otherName}">Tên</div>
+                                <div style="font-size:12px;color:#999"
+                                     th:text="${c.lastMessageAt != null ? #temporals.format(c.lastMessageAt, 'dd/MM HH:mm') : 'Chưa có tin'}">—</div>
+                            </div>
+                        </a>
+                    </div>
+
+                    <!-- Danh bạ -->
+                    <div class="vm-card vm-cs-chat-panel">
+                        <div class="vm-cs-chat-panel-title">
+                            <h4 style="margin:0 0 10px"><i class="bi bi-people"></i> Nhắn tin cho khách / người bán</h4>
+                            <form action="/cs/chat" method="get" class="vm-cs-chat-search">
+                                <input class="vm-input" type="text" name="q" th:value="${q}" placeholder="Tìm theo tên hoặc email" aria-label="Tìm tên hoặc email">
+                                <button class="vm-btn vm-btn-sm" type="submit" aria-label="Tìm kiếm"><i class="bi bi-search"></i></button>
+                            </form>
+                        </div>
+                        <div class="vm-cs-chat-scroll">
+                            <div th:if="${#lists.isEmpty(contacts)}" class="vm-empty" style="padding:24px">Không tìm thấy người dùng.</div>
+                            <div th:each="u : ${contacts}"
+                                 class="vm-cs-chat-contact">
+                                <div class="vm-cs-chat-avatar"
+                                     th:text="${#strings.substring(u.fullName,0,1)}">U</div>
+                                <div class="vm-cs-chat-contact-info">
+                                    <div style="font-size:14px;font-weight:600" th:text="${u.fullName}">Tên</div>
+                                    <div style="font-size:11px;color:#999" th:text="${u.email}">email</div>
+                                </div>
+                                <form th:action="@{/cs/chat/open}" method="post">
+                                    <input type="hidden" name="userId" th:value="${u.id}">
+                                    <button class="vm-btn vm-btn-sm vm-btn-outline" type="submit" aria-label="Mở hội thoại"><i class="bi bi-chat"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

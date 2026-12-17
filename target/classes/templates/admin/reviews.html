@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý đánh giá')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('reviews')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-star"></i> Quản lý đánh giá</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' đánh giá'">0</span>
+                </div>
+
+                <form method="get" action="/admin/reviews" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm theo người đánh giá, người bán hoặc nội dung...">
+                    <select name="rating" class="vm-select">
+                        <option value="">Tất cả số sao</option>
+                        <option value="5" th:selected="${selectedRating != null and selectedRating == 5}">5 sao</option>
+                        <option value="4" th:selected="${selectedRating != null and selectedRating == 4}">4 sao</option>
+                        <option value="3" th:selected="${selectedRating != null and selectedRating == 3}">3 sao</option>
+                        <option value="2" th:selected="${selectedRating != null and selectedRating == 2}">2 sao</option>
+                        <option value="1" th:selected="${selectedRating != null and selectedRating == 1}">1 sao</option>
+                    </select>
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Lọc</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${reviews.isEmpty()}">
+                    <i class="bi bi-star"></i>
+                    <h3>Chưa có đánh giá nào</h3>
+                </div>
+
+                <div th:each="r : ${reviews}" class="vm-card" style="margin-bottom:12px">
+                    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                        <div style="flex:1;min-width:220px">
+                            <div style="font-size:13px;margin-bottom:5px">
+                                <strong th:text="${r.reviewer.fullName}">Người đánh giá</strong>
+                                <span style="color:#757575"> đánh giá </span>
+                                <strong th:text="${r.seller.displayStoreName}">Người bán</strong>
+                            </div>
+                            <div class="vm-stars" style="margin-bottom:6px">
+                                <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                                    <i class="bi" th:classappend="${i <= r.rating} ? 'bi-star-fill' : 'bi-star'"></i>
+                                </th:block>
+                                <span style="color:#757575;font-size:12px;margin-left:5px"
+                                      th:text="'(' + ${r.rating} + '/5)'">(5/5)</span>
+                            </div>
+                            <div style="font-size:13.5px;line-height:1.6" th:text="${r.comment ?: '(Không có nhận xét)'}">Nhận xét</div>
+                            <div style="font-size:12px;color:#757575;margin-top:6px"
+                                 th:text="${#temporals.format(r.createdAt, 'dd/MM/yyyy HH:mm')}">Ngày</div>
+                        </div>
+                        <form th:action="@{'/admin/reviews/' + ${r.id} + '/delete'}" method="post" data-review-delete>
+                            <button type="button" class="vm-btn vm-btn-sm vm-btn-gray" data-review-delete-open aria-haspopup="dialog">
+                                <i class="bi bi-trash"></i> Xóa
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <dialog id="vmReviewDeleteDialog" class="vm-card vm-review-dialog" aria-labelledby="vmReviewDeleteTitle">
+        <form method="dialog">
+            <h2 id="vmReviewDeleteTitle">Xóa đánh giá</h2>
+            <p>Bạn có muốn xóa đánh giá vi phạm này?</p>
+            <div class="vm-review-dialog-actions">
+                <button class="vm-btn vm-btn-gray" value="cancel" autofocus>Hủy</button>
+                <button class="vm-btn vm-btn-danger" value="delete">Xác nhận xóa</button>
+            </div>
+        </form>
+    </dialog>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/review-delete.js}" defer></script>
+</body>
+</html>

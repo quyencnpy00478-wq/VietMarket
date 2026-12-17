@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Yêu cầu trao đổi')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: sellerSide('exchanges')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-arrow-left-right"></i> Yêu cầu trao đổi</h2>
+                    <a href="/exchange/inbox" class="vm-btn vm-btn-sm vm-btn-outline">
+                        <i class="bi bi-inbox"></i> Hộp thư đầy đủ
+                    </a>
+                </div>
+
+                <div class="vm-card vm-empty" th:if="${requests.isEmpty()}">
+                    <i class="bi bi-arrow-left-right"></i>
+                    <h3>Chưa có yêu cầu trao đổi nào</h3>
+                    <p>Khi có người muốn trao đổi với sản phẩm của bạn, yêu cầu sẽ hiện ở đây.</p>
+                </div>
+
+                <div th:each="r : ${requests}" class="vm-card" style="margin-bottom:12px">
+                    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+                        <div>
+                            <div style="font-size:12px;color:#757575;margin-bottom:3px"
+                                 th:text="'Mã: ' + ${r.code}">Mã</div>
+                            <div style="font-size:13.5px">
+                                <strong th:text="${r.requester.fullName}">Người gửi</strong> muốn trao đổi
+                            </div>
+                        </div>
+                        <span class="vm-tag"
+                              th:classappend="${'vm-tag-' + #strings.toLowerCase(r.status.name())}"
+                              th:text="${r.status.label}">Chờ</span>
+                    </div>
+
+                    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+                        <div style="display:flex;gap:9px;align-items:center;flex:1;min-width:200px">
+                            <img th:src="${r.offeredProduct.mainImage}" alt=""
+                                 style="width:52px;height:52px;object-fit:cover;border-radius:5px">
+                            <div style="min-width:0">
+                                <div style="font-size:11px;color:#757575">ĐEM ĐỔI</div>
+                                <div style="font-size:12.5px;font-weight:600" th:text="${r.offeredProduct.name}">Tên</div>
+                            </div>
+                        </div>
+                        <i class="bi bi-arrow-left-right" style="color:#26aa99;font-size:18px"></i>
+                        <div style="display:flex;gap:9px;align-items:center;flex:1;min-width:200px">
+                            <img th:src="${r.targetProduct.mainImage}" alt=""
+                                 style="width:52px;height:52px;object-fit:cover;border-radius:5px">
+                            <div style="min-width:0">
+                                <div style="font-size:11px;color:#757575">MUỐN LẤY</div>
+                                <div style="font-size:12.5px;font-weight:600" th:text="${r.targetProduct.name}">Tên</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display:flex;gap:7px;flex-wrap:wrap">
+                        <form th:action="@{'/exchange/' + ${r.id} + '/accept'}" method="post"
+                              th:if="${r.status.name() == 'PENDING' or r.status.name() == 'NEGOTIATING'}">
+                            <button type="submit" class="vm-btn vm-btn-green vm-btn-sm">
+                                <i class="bi bi-check-circle"></i> Chấp nhận
+                            </button>
+                        </form>
+                        <form th:action="@{'/exchange/' + ${r.id} + '/reject'}" method="post"
+                              th:if="${r.status.name() == 'PENDING' or r.status.name() == 'NEGOTIATING'}">
+                            <button type="submit" class="vm-btn vm-btn-gray vm-btn-sm"
+                                    data-confirm="Từ chối yêu cầu trao đổi này?">
+                                <i class="bi bi-x-circle"></i> Từ chối
+                            </button>
+                        </form>
+                        <a href="/exchange/inbox" class="vm-btn vm-btn-outline vm-btn-sm">
+                            <i class="bi bi-chat-dots"></i> Xem chi tiết
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

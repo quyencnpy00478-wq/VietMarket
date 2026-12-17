@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Hồ sơ đăng ký người bán')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('seller-applications')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <div>
+                        <h2><i class="bi bi-person-check"></i>
+                            <span th:text="${selectedStatus == 'PENDING'} ? 'Xét duyệt đăng ký người bán' : 'Hồ sơ người bán'">Hồ sơ người bán</span>
+                        </h2>
+                        <p style="margin:4px 0 0;font-size:13px;color:#64748b">
+                            Danh sách hồ sơ đăng ký mở gian hàng, sắp xếp đơn mới nhất trước.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Thống kê nhanh theo trạng thái -->
+                <div class="vm-app-kpi-grid" style="margin-bottom:18px">
+                    <a href="/admin/seller-applications?status=PENDING"
+                       class="vm-app-kpi pending"
+                       th:classappend="${selectedStatus == 'PENDING'} ? 'active'">
+                        <span class="kpi-label"><i class="bi bi-hourglass-split"></i> Chờ duyệt</span>
+                        <strong class="kpi-val" th:text="${pendingCount}">0</strong>
+                    </a>
+                    <a href="/admin/seller-applications?status=APPROVED"
+                       class="vm-app-kpi approved"
+                       th:classappend="${selectedStatus == 'APPROVED'} ? 'active'">
+                        <span class="kpi-label"><i class="bi bi-check-circle"></i> Đã duyệt</span>
+                        <strong class="kpi-val" th:text="${approvedCount}">0</strong>
+                    </a>
+                    <a href="/admin/seller-applications?status=REJECTED"
+                       class="vm-app-kpi rejected"
+                       th:classappend="${selectedStatus == 'REJECTED'} ? 'active'">
+                        <span class="kpi-label"><i class="bi bi-x-circle"></i> Từ chối</span>
+                        <strong class="kpi-val" th:text="${rejectedCount}">0</strong>
+                    </a>
+                </div>
+
+                <!-- Bộ lọc tìm kiếm -->
+                <div class="vm-card" style="margin-bottom:18px;padding:16px">
+                    <form action="/admin/seller-applications" method="get" class="vm-filter-bar">
+                        <div style="flex:1;min-width:220px">
+                            <input type="text" name="kw" th:value="${kw}" class="vm-input"
+                                   placeholder="Tìm theo họ tên, email hoặc tên gian hàng...">
+                        </div>
+                        <div style="min-width:170px">
+                            <select name="status" class="vm-select">
+                                <option value="">Tất cả trạng thái</option>
+                                <option th:each="st : ${statuses}"
+                                        th:value="${st.name()}"
+                                        th:text="${st.label}"
+                                        th:selected="${selectedStatus == st.name()}"></option>
+                            </select>
+                        </div>
+                        <button type="submit" class="vm-btn">
+                            <i class="bi bi-search"></i> Lọc hồ sơ
+                        </button>
+                        <a th:if="${!#strings.isEmpty(kw) or !#strings.isEmpty(selectedStatus)}"
+                           href="/admin/seller-applications" class="vm-btn vm-btn-gray">
+                            <i class="bi bi-arrow-counterclockwise"></i> Xóa lọc
+                        </a>
+                    </form>
+                </div>
+
+                <!-- Bảng danh sách hồ sơ -->
+                <div class="vm-card">
+                    <div class="vm-table-wrap" th:if="${!applications.isEmpty()}">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Người nộp</th>
+                                <th>Tên gian hàng</th>
+                                <th>Sản phẩm mẫu</th>
+                                <th>Ngày gửi</th>
+                                <th>Trạng thái</th>
+                                <th style="text-align:right">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="sa : ${applications.content}">
+                                <td style="color:#64748b;font-weight:600" th:text="'#' + ${sa.id}">#1</td>
+                                <td>
+                                    <div style="font-weight:600;color:#0f172a" th:text="${sa.sellerFullName}">Họ tên</div>
+                                    <div style="font-size:12.5px;color:#64748b" th:text="${sa.sellerEmail}">email</div>
+                                </td>
+                                <td>
+                                    <strong style="color:#0f3460" th:text="${sa.storeName}">Gian hàng</strong>
+                                    <div style="font-size:12px;color:#64748b" th:text="${sa.sellerPhone}">SĐT</div>
+                                </td>
+                                <td>
+                                    <span class="vm-badge-soft" th:text="${#lists.size(sa.products)} + ' sản phẩm'">1 sản phẩm</span>
+                                </td>
+                                <td style="font-size:12.5px;color:#64748b;white-space:nowrap"
+                                    th:text="${#temporals.format(sa.lastSubmittedAt, 'dd/MM/yyyy HH:mm')}">Ngày gửi</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${sa.status.name() == 'PENDING'} ? 'vm-tag-pending' : (${sa.status.name() == 'APPROVED'} ? 'vm-tag-completed' : 'vm-tag-cancelled')"
+                                          th:text="${sa.status.label}">Chờ duyệt</span>
+                                </td>
+                                <td style="text-align:right;white-space:nowrap">
+                                    <a th:href="@{'/admin/seller-applications/' + ${sa.id}}"
+                                       class="vm-btn vm-btn-sm"
+                                       th:classappend="${sa.status.name() == 'PENDING'} ? '' : 'vm-btn-outline'">
+                                        <i class="bi bi-eye"></i>
+                                        <span th:text="${sa.status.name() == 'PENDING'} ? 'Xem &amp; duyệt' : 'Chi tiết'">Chi tiết</span>
+                                    </a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div th:if="${applications.isEmpty()}" class="vm-empty">
+                        <i class="bi bi-folder2-open"></i>
+                        <h3>Không tìm thấy hồ sơ nào</h3>
+                        <p>Thử thay đổi từ khóa tìm kiếm hoặc chọn trạng thái khác.</p>
+                    </div>
+
+                    <!-- Phân trang -->
+                    <div class="vm-pagination" th:if="${applications.totalPages > 1}" style="margin-top:18px">
+                        <a th:if="${applications.hasPrevious()}"
+                           th:href="@{/admin/seller-applications(kw=${kw}, status=${selectedStatus}, page=${applications.number - 1})}">
+                            <i class="bi bi-chevron-left"></i>
+                        </a>
+                        <th:block th:each="i : ${#numbers.sequence(0, applications.totalPages - 1)}">
+                            <a th:if="${i != applications.number}"
+                               th:href="@{/admin/seller-applications(kw=${kw}, status=${selectedStatus}, page=${i})}"
+                               th:text="${i + 1}">1</a>
+                            <span th:if="${i == applications.number}" class="active" th:text="${i + 1}">1</span>
+                        </th:block>
+                        <a th:if="${applications.hasNext()}"
+                           th:href="@{/admin/seller-applications(kw=${kw}, status=${selectedStatus}, page=${applications.number + 1})}">
+                            <i class="bi bi-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
+

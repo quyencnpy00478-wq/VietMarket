@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Tạo yêu cầu đổi trả')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: csSide('returns')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-plus-circle"></i> Tạo yêu cầu đổi trả</h2>
+                    <a href="/cs/returns" class="vm-btn vm-btn-sm vm-btn-gray"><i class="bi bi-arrow-left"></i> Quay lại</a>
+                </div>
+
+                <div class="vm-card" style="padding:20px;max-width:720px">
+                    <div class="vm-hint" style="margin-bottom:16px;padding:10px;background:#e8f4fd;border-radius:6px">
+                        <i class="bi bi-info-circle"></i> Chỉ đơn <strong>đã giao</strong> hoặc <strong>hoàn tất</strong> trong vòng
+                        <strong>7 ngày</strong> mới được yêu cầu đổi trả.
+                    </div>
+
+                    <form th:action="@{/cs/returns/new}" th:object="${form}" method="post">
+                        <div class="vm-form-group">
+                            <label class="vm-label">Mã đơn hàng <span style="color:#c0392b">*</span></label>
+                            <input class="vm-input" type="text" th:field="*{orderCode}" required placeholder="VM20261125XXXX">
+                            <div class="vm-hint" th:if="${#fields.hasErrors('orderCode')}" th:errors="*{orderCode}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Lý do đổi trả <span style="color:#c0392b">*</span></label>
+                            <input class="vm-input" type="text" th:field="*{reason}" maxlength="200"
+                                   placeholder="Ví dụ: Sản phẩm bị lỗi nguồn">
+                            <div class="vm-hint" th:if="${#fields.hasErrors('reason')}" th:errors="*{reason}" style="color:#c0392b"></div>
+                        </div>
+
+                        <div class="vm-form-group">
+                            <label class="vm-label">Mô tả chi tiết</label>
+                            <textarea class="vm-textarea" th:field="*{description}" rows="4" maxlength="4000"
+                                      placeholder="Mô tả tình trạng sản phẩm, thời điểm phát hiện lỗi..."></textarea>
+                        </div>
+
+                        <div class="vm-grid" style="grid-template-columns:1fr 1fr;gap:14px">
+                            <div class="vm-form-group">
+                                <label class="vm-label">Số lượng đổi trả</label>
+                                <input class="vm-input" type="number" th:field="*{quantity}" min="1" value="1">
+                                <div class="vm-hint" th:if="${#fields.hasErrors('quantity')}" th:errors="*{quantity}" style="color:#c0392b"></div>
+                            </div>
+                            <div class="vm-form-group">
+                                <label class="vm-label">Số tiền đề nghị hoàn (đ)</label>
+                                <input class="vm-input" type="number" th:field="*{refundAmount}" min="0" step="1000"
+                                       placeholder="Để trống nếu chỉ đổi hàng">
+                                <div class="vm-hint" th:if="${#fields.hasErrors('refundAmount')}" th:errors="*{refundAmount}" style="color:#c0392b"></div>
+                            </div>
+                        </div>
+
+                        <div class="vm-hint" style="margin-bottom:14px;padding:10px;background:#fff8e1;border-radius:6px">
+                            <i class="bi bi-shield-check"></i> Số tiền hoàn chỉ là <strong>đề nghị</strong>.
+                            Người bán xác nhận trả hàng và trực tiếp hoàn tiền cho người mua.
+                        </div>
+
+                        <div style="display:flex;gap:10px">
+                            <button class="vm-btn" type="submit"><i class="bi bi-check2"></i> Tạo yêu cầu</button>
+                            <a href="/cs/returns" class="vm-btn vm-btn-gray">Hủy</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <th:block th:replace="~{fragments/layout :: head('Danh sách sản phẩm')}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/catalog.css}">
+</head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container vm-catalog">
+    <nav class="vm-breadcrumb" aria-label="Đường dẫn">
+        <a th:href="@{/}">Trang chủ</a><i class="bi bi-chevron-right" aria-hidden="true"></i>
+        <span aria-current="page">Sản phẩm</span>
+    </nav>
+    <h1 class="vm-catalog-title" th:text="#{nav.products}">Sản phẩm</h1>
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <!-- Bộ lọc -->
+    <section class="vm-section">
+        <div class="vm-filter">
+            <form th:action="@{/products}" method="get">
+                <input type="hidden" name="status" th:value="${selectedStatus}">
+                <div class="vm-filter-row">
+                    <div>
+                        <label class="vm-label" for="filter-q" th:text="#{catalog.keyword}">Từ khóa</label>
+                        <input type="text" id="filter-q" name="q" class="vm-input" th:value="${q}"
+                               placeholder="Tên sản phẩm...">
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-category" th:text="#{catalog.category}">Danh mục</label>
+                        <select id="filter-category" name="category" class="vm-select">
+                            <option value="">Tất cả danh mục</option>
+                            <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"
+                                    th:selected="${selectedCategory != null and selectedCategory == c.id}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-province">Tỉnh / Thành phố</label>
+                        <select id="filter-province" name="province" class="vm-select">
+                            <option value="">Toàn quốc</option>
+                            <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"
+                                    th:selected="${selectedProvince != null and selectedProvince == p}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-minPrice">Giá từ</label>
+                        <input type="number" id="filter-minPrice" name="minPrice" class="vm-input" th:value="${minPrice}"
+                               placeholder="0" min="0">
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-maxPrice">Đến</label>
+                        <input type="number" id="filter-maxPrice" name="maxPrice" class="vm-input" th:value="${maxPrice}"
+                               placeholder="Không giới hạn" min="0">
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-condition">Tình trạng</label>
+                        <select id="filter-condition" name="condition" class="vm-select">
+                            <option value="">Tất cả</option>
+                            <option th:each="c : ${conditions}" th:value="${c.name()}" th:text="${c.label}"
+                                    th:selected="${selectedCondition != null and selectedCondition == c.name()}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-tradeType">Hình thức</label>
+                        <select id="filter-tradeType" name="tradeType" class="vm-select">
+                            <option value="">Tất cả</option>
+                            <option th:each="t : ${tradeTypes}" th:value="${t.name()}" th:text="${t.label}"
+                                    th:selected="${selectedTradeType != null and selectedTradeType == t.name()}"></option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="vm-label" for="filter-sort" th:text="#{catalog.sort}">Sắp xếp</label>
+                        <select id="filter-sort" name="sort" class="vm-select">
+                            <option value="newest" th:selected="${sort == 'newest'}">Mới nhất</option>
+                            <option value="price-asc" th:selected="${sort == 'price-asc'}">Giá thấp đến cao</option>
+                            <option value="price-desc" th:selected="${sort == 'price-desc'}">Giá cao đến thấp</option>
+                            <option value="name-asc" th:selected="${sort == 'name-asc'}" th:text="#{catalog.nameAsc}">Tên A–Z</option>
+                            <option value="popular" th:selected="${sort == 'popular'}">Xem nhiều nhất</option>
+                        </select>
+                    </div>
+                    <div class="vm-filter-actions">
+                        <button type="submit" class="vm-btn">
+                            <i class="bi bi-funnel"></i> Lọc
+                        </button>
+                        <a href="/products" class="vm-btn vm-btn-gray" aria-label="Xóa bộ lọc" title="Xóa bộ lọc">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </a>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Chip lọc nhanh theo danh mục -->
+            <div class="vm-chip-row">
+                <a href="/products" class="vm-chip" th:classappend="${selectedCategory == null} ? 'active'">Tất cả</a>
+                <a th:each="c : ${categories}" th:href="@{'/products?category=' + ${c.id}}"
+                   class="vm-chip" th:classappend="${selectedCategory != null and selectedCategory == c.id} ? 'active'"
+                   th:text="${c.name}">Danh mục</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Kết quả -->
+    <section class="vm-section">
+        <div class="vm-result-bar">
+            <div class="vm-result-count">
+                <span th:if="${q != null and !q.isEmpty()}" th:text="'Kết quả cho “' + ${q} + '” — '">Kết quả</span>
+                <span th:unless="${q != null and !q.isEmpty()}">Tất cả sản phẩm — </span>
+                <strong th:text="${page.totalElements}">0</strong> sản phẩm
+            </div>
+        </div>
+
+        <div class="vm-grid vm-catalog-grid" th:if="${!products.isEmpty()}">
+            <th:block th:each="p : ${products}"><div th:replace="~{fragments/layout :: productCard(${p})}"></div></th:block>
+        </div>
+
+        <div class="vm-empty" th:if="${products.isEmpty()}">
+            <i class="bi bi-search"></i>
+            <h3 th:text="#{catalog.empty}">Không tìm thấy sản phẩm nào</h3>
+            <p>Hãy thử từ khóa khác hoặc xóa bớt bộ lọc để xem nhiều kết quả hơn.</p>
+            <a href="/products" class="vm-btn">Xem tất cả sản phẩm</a>
+        </div>
+
+        <!-- Phân trang -->
+        <nav class="vm-pagination" aria-label="Phân trang sản phẩm" th:if="${page.totalPages > 1}">
+            <a th:if="${page.hasPrevious()}" th:href="@{/products(page=0, q=${q}, category=${selectedCategory}, province=${selectedProvince}, minPrice=${minPrice}, maxPrice=${maxPrice}, condition=${selectedCondition}, tradeType=${selectedTradeType}, status=${selectedStatus}, sort=${sort})}" th:text="#{page.first}">Đầu</a>
+            <a aria-label="Trang trước" th:if="${page.hasPrevious()}"
+               th:href="@{/products(page=${page.number - 1}, q=${q}, category=${selectedCategory}, province=${selectedProvince}, minPrice=${minPrice}, maxPrice=${maxPrice}, condition=${selectedCondition}, tradeType=${selectedTradeType}, status=${selectedStatus}, sort=${sort})}">
+                <i class="bi bi-chevron-left"></i>
+            </a>
+            <span th:unless="${page.hasPrevious()}" class="disabled"><i class="bi bi-chevron-left"></i></span>
+
+            <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                <a th:if="${i >= page.number - 2 and i <= page.number + 2}"
+                   th:href="@{/products(page=${i}, q=${q}, category=${selectedCategory}, province=${selectedProvince}, minPrice=${minPrice}, maxPrice=${maxPrice}, condition=${selectedCondition}, tradeType=${selectedTradeType}, status=${selectedStatus}, sort=${sort})}"
+                   th:text="${i + 1}"
+                   th:attr="aria-current=${i == page.number ? 'page' : null}"
+                   th:classappend="${i == page.number} ? 'active'">1</a>
+            </th:block>
+
+            <a aria-label="Trang sau" th:if="${page.hasNext()}"
+               th:href="@{/products(page=${page.number + 1}, q=${q}, category=${selectedCategory}, province=${selectedProvince}, minPrice=${minPrice}, maxPrice=${maxPrice}, condition=${selectedCondition}, tradeType=${selectedTradeType}, status=${selectedStatus}, sort=${sort})}">
+                <i class="bi bi-chevron-right"></i>
+            </a>
+            <span th:unless="${page.hasNext()}" class="disabled"><i class="bi bi-chevron-right"></i></span>
+            <a th:if="${page.hasNext()}" th:href="@{/products(page=${page.totalPages - 1}, q=${q}, category=${selectedCategory}, province=${selectedProvince}, minPrice=${minPrice}, maxPrice=${maxPrice}, condition=${selectedCondition}, tradeType=${selectedTradeType}, status=${selectedStatus}, sort=${sort})}" th:text="#{page.last}">Cuối</a>
+        </nav>
+        <p th:if="${page.totalPages > 0}" style="text-align:center" th:text="#{page.info(${page.number + 1},${page.totalPages},${page.totalElements})}">Trang</p>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Khiếu nại chuyển cấp')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('support-complaints')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-exclamation-triangle"></i> Khiếu nại chuyển cấp</h2>
+                    <a href="/admin/support/staff" class="vm-btn vm-btn-sm vm-btn-gray">
+                        <i class="bi bi-arrow-left"></i> Về quản lý CSKH
+                    </a>
+                </div>
+
+                <div class="vm-card" style="padding:0">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Tiêu đề</th>
+                                <th>Người khiếu nại</th>
+                                <th>Bên bị khiếu nại</th>
+                                <th>Ngày</th>
+                                <th class="vm-table-col-actions">Xử lý</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(complaints.content)}">
+                                <td colspan="6" class="vm-empty">
+                                    <i class="bi bi-shield-check" style="font-size:30px;display:block;margin-bottom:8px;opacity:.4"></i>
+                                    Không có khiếu nại nào đang chờ Admin xử lý.
+                                </td>
+                            </tr>
+                            <tr th:each="c : ${complaints.content}">
+                                <td>
+                                    <a th:href="@{/cs/complaints/{id}(id=${c.id})}" th:text="${c.code}"
+                                       style="font-weight:700;font-family:monospace">KN</a>
+                                </td>
+                                <td th:text="${c.subject}" style="max-width:260px;font-weight:600">Tiêu đề</td>
+                                <td th:text="${c.complainant != null} ? ${c.complainant.fullName} : '—'">—</td>
+                                <td th:text="${c.accused != null} ? ${c.accused.fullName} : '—'">—</td>
+                                <td th:text="${#temporals.format(c.createdAt, 'dd/MM/yyyy')}">Ngày</td>
+                                <td class="vm-table-col-actions">
+                                    <form th:action="@{/admin/support/complaints/{id}/resolve(id=${c.id})}" method="post"
+                                          class="vm-table-actions">
+                                        <input class="vm-input" type="text" name="resolution"
+                                               placeholder="Phương án xử lý"
+                                               style="width:190px;min-height:32px;padding:4px 10px;font-size:13px">
+                                        <button type="submit" class="vm-btn vm-btn-sm">Giải quyết</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div th:if="${complaints.totalPages > 1}" style="display:flex;gap:8px;margin-top:16px;justify-content:center">
+                    <a th:each="i : ${#numbers.sequence(0, complaints.totalPages - 1)}"
+                       th:href="@{/admin/support/complaints(page=${i})}"
+                       class="vm-btn vm-btn-sm"
+                       th:classappend="${i == complaints.number} ? '' : 'vm-btn-gray'"
+                       th:text="${i + 1}">1</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

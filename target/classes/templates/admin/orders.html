@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quản lý đơn hàng')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: adminSide('orders')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-receipt"></i> Quản lý đơn hàng &amp; thanh toán</h2>
+                    <span style="font-size:13.5px;color:#757575"
+                          th:text="${page.totalElements} + ' đơn'">0</span>
+                </div>
+
+                <form method="get" action="/admin/orders" class="vm-card vm-admin-filter" style="margin-bottom:16px">
+                    <input type="text" name="q" class="vm-input" th:value="${q}"
+                           placeholder="Tìm mã đơn, tên/email người mua hoặc người bán...">
+                    <select name="status" class="vm-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.label}"
+                                th:selected="${selectedStatus == st.name()}">Chờ</option>
+                    </select>
+                    <button type="submit" class="vm-btn"><i class="bi bi-search"></i> Lọc</button>
+                </form>
+
+                <div class="vm-card vm-empty" th:if="${orders.isEmpty()}">
+                    <i class="bi bi-receipt"></i>
+                    <h3>Chưa có đơn hàng nào</h3>
+                </div>
+
+                <div class="vm-card" th:if="${!orders.isEmpty()}" style="padding:0;overflow:hidden">
+                    <div class="vm-table-wrap">
+                        <table class="vm-table">
+                            <thead>
+                            <tr>
+                                <th>Mã đơn</th>
+                                <th>Người mua</th>
+                                <th>Người bán</th>
+                                <th>Tổng tiền</th>
+                                <th>Thanh toán</th>
+                                <th>Trạng thái</th>
+                                <th>Ngày</th>
+                                <th class="vm-table-col-actions">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="o : ${orders}">
+                                <td><a th:href="@{'/admin/orders/' + ${o.id}}"><strong th:text="${o.code}">VM000</strong></a></td>
+                                <td style="font-size:12.5px" th:text="${o.buyer.fullName}">Người mua</td>
+                                <td style="font-size:12.5px" th:text="${o.seller.displayStoreName}">Người bán</td>
+                                <td class="vm-money" style="font-weight:600;color:#ee4d2d;white-space:nowrap;font-size:12.5px"
+                                    th:text="${#numbers.formatDecimal(o.grandTotal, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                                <td style="font-size:12px" th:text="${o.paymentMethod}">COD</td>
+                                <td>
+                                    <span class="vm-tag"
+                                          th:classappend="${'vm-tag-' + #strings.toLowerCase(o.status.name())}"
+                                          th:text="${o.status.label}">Chờ</span>
+                                </td>
+                                <td style="font-size:12px;color:#757575"
+                                    th:text="${#temporals.format(o.createdAt, 'dd/MM HH:mm')}">Ngày</td>
+                                <td class="vm-table-col-actions"><div class="vm-table-actions"><a th:href="@{'/admin/orders/' + ${o.id}}" class="vm-btn vm-btn-sm vm-btn-outline">Điều hành</a></div></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <nav class="vm-pagination" th:if="${page.totalPages > 1}">
+                    <a th:if="${page.hasPrevious()}" th:href="@{/admin/orders(q=${q}, status=${selectedStatus}, page=${page.number - 1})}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                    <th:block th:each="i : ${#numbers.sequence(0, page.totalPages - 1)}">
+                        <a th:if="${i >= page.number - 2 and i <= page.number + 2}"
+                           th:href="@{/admin/orders(q=${q}, status=${selectedStatus}, page=${i})}" th:text="${i + 1}"
+                           th:classappend="${i == page.number} ? 'active'">1</a>
+                    </th:block>
+                    <a th:if="${page.hasNext()}" th:href="@{/admin/orders(q=${q}, status=${selectedStatus}, page=${page.number + 1})}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

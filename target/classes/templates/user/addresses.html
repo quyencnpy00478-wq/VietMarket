@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sổ địa chỉ')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-section-title">
+            <h2><i class="bi bi-geo-alt"></i> Sổ địa chỉ</h2>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 380px;gap:20px;align-items:start"
+             class="vm-addr-layout">
+
+            <div>
+                <div class="vm-card vm-empty" th:if="${addresses.isEmpty()}">
+                    <i class="bi bi-geo-alt"></i>
+                    <h3>Chưa có địa chỉ nào</h3>
+                    <p>Thêm địa chỉ để thanh toán nhanh hơn ở lần mua sau.</p>
+                </div>
+
+                <div th:each="a : ${addresses}" class="vm-card" style="margin-bottom:12px">
+                    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+                        <div>
+                            <div style="font-weight:700;font-size:14px;margin-bottom:5px">
+                                <span th:text="${a.fullName}">Tên</span>
+                                <span class="vm-tag vm-tag-available" th:if="${a.defaultAddress}"
+                                      style="margin-left:7px">Mặc định</span>
+                            </div>
+                            <div style="font-size:13.5px;color:#555">
+                                <i class="bi bi-telephone"></i> <span th:text="${a.phone}">SĐT</span>
+                            </div>
+                            <div style="font-size:13.5px;color:#555;margin-top:4px">
+                                <i class="bi bi-geo-alt"></i> <span th:text="${a.fullAddress()}">Địa chỉ</span>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:7px;align-items:flex-start">
+                            <form th:action="@{'/addresses/' + ${a.id} + '/default'}" method="post"
+                                  th:if="${!a.defaultAddress}">
+                                <button type="submit" class="vm-btn vm-btn-sm vm-btn-outline">Đặt mặc định</button>
+                            </form>
+                            <form th:action="@{'/addresses/' + ${a.id} + '/delete'}" method="post">
+                                <button type="submit" class="vm-btn vm-btn-sm vm-btn-gray"
+                                        data-confirm="Bạn chắc chắn muốn xóa địa chỉ này?">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Thêm địa chỉ -->
+            <div class="vm-card">
+                <h3 style="font-size:15px;font-weight:700;margin:0 0 16px;color:#0f3460">
+                    <i class="bi bi-plus-circle"></i> Thêm địa chỉ mới
+                </h3>
+                <form th:action="@{/addresses}" method="post">
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="fullName">Họ tên người nhận <span class="req">*</span></label>
+                        <input type="text" id="fullName" name="fullName" class="vm-input" required>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="phone">Số điện thoại <span class="req">*</span></label>
+                        <input type="text" id="phone" name="phone" class="vm-input" required
+                               pattern="[0-9]{10,11}" title="Nhập 10-11 chữ số">
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="province">Tỉnh / Thành phố <span class="req">*</span></label>
+                        <select id="province" name="province" class="vm-select" required>
+                            <option value="">-- Chọn --</option>
+                            <option th:each="p : ${provinces}" th:value="${p}" th:text="${p}"></option>
+                        </select>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="ward">Phường / Xã / Đặc khu <span class="req">*</span></label>
+                        <select id="ward" name="ward" class="vm-select" required data-ward-for="province">
+                            <option value="">Chọn phường, xã hoặc đặc khu</option>
+                        </select>
+                    </div>
+                    <div class="vm-form-group">
+                        <label class="vm-label" for="detail">Địa chỉ chi tiết <span class="req">*</span></label>
+                        <input type="text" id="detail" name="detail" class="vm-input" required
+                               placeholder="Số nhà, tên đường">
+                    </div>
+                    <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:14px;cursor:pointer">
+                        <input type="checkbox" name="defaultAddress">
+                        <span>Đặt làm địa chỉ mặc định</span>
+                    </label>
+                    <button type="submit" class="vm-btn vm-btn-block" data-loading-text="Đang lưu…">
+                        <i class="bi bi-check-circle"></i> Thêm địa chỉ
+                    </button>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<style>
+@media (max-width: 992px) {
+    .vm-addr-layout { grid-template-columns: 1fr !important; }
+}
+</style>
+<script th:src="@{/js/wards.js}" th:data-url="@{/data/wards.json}" defer></script>
+</body>
+</html>

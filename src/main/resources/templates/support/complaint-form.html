@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi" th:lang="${#locale.language}" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gửi khiếu nại')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: topbar}"></div>
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main class="vm-container">
+    <div th:replace="~{fragments/layout :: alerts}"></div>
+
+    <section class="vm-section">
+        <div class="vm-dash">
+            <aside th:replace="~{fragments/layout :: userSide('support')}"></aside>
+
+            <div>
+                <div class="vm-section-title">
+                    <h2><i class="bi bi-exclamation-triangle"></i> Gửi khiếu nại</h2>
+                    <a href="/support/complaints" class="vm-btn vm-btn-sm vm-btn-gray">
+                        <i class="bi bi-arrow-left"></i> Quay lại
+                    </a>
+                </div>
+
+                <div th:if="${error}" class="vm-alert vm-alert-danger" style="margin-bottom:16px">
+                    <i class="bi bi-exclamation-circle"></i> <span th:text="${error}">Lỗi</span>
+                </div>
+
+                <form th:action="@{/support/complaints/new}" th:object="${form}" method="post"
+                      class="vm-card" style="padding:22px">
+                    <div class="vm-form-group">
+                        <label class="vm-label">Loại khiếu nại <span style="color:#dc2626">*</span></label>
+                        <select class="vm-select" th:field="*{type}" required>
+                            <option value="PRODUCT">Sản phẩm không đúng mô tả / bị hỏng</option>
+                            <option value="SELLER">Người bán không phản hồi / thái độ</option>
+                            <option value="BUYER">Người mua không nhận hàng</option>
+                            <option value="PAYMENT">Vấn đề thanh toán / hoàn tiền</option>
+                            <option value="OTHER">Vấn đề khác</option>
+                        </select>
+                        <div class="vm-form-hint">
+                            Không nhận được hàng, sai mô tả, hàng hỏng, người bán không phản hồi,
+                            thanh toán/hoàn tiền — đều chọn loại phù hợp ở đây.
+                        </div>
+                    </div>
+
+                    <div class="vm-form-group">
+                        <label class="vm-label">Tiêu đề <span style="color:#dc2626">*</span></label>
+                        <input class="vm-input" type="text" th:field="*{subject}" maxlength="200" required
+                               placeholder="Ví dụ: Áo nhận được sai màu và sai size">
+                        <div class="vm-form-hint" th:if="${#fields.hasErrors('subject')}"
+                             th:errors="*{subject}" style="color:#dc2626"></div>
+                    </div>
+
+                    <div class="vm-form-group">
+                        <label class="vm-label">Nội dung khiếu nại <span style="color:#dc2626">*</span></label>
+                        <textarea class="vm-textarea" th:field="*{description}" rows="7" maxlength="4000"
+                                  required placeholder="Mô tả sự việc: bạn đặt gì, nhận được gì, thời điểm, mong muốn xử lý..."></textarea>
+                        <div class="vm-form-hint" th:if="${#fields.hasErrors('description')}"
+                             th:errors="*{description}" style="color:#dc2626"></div>
+                    </div>
+
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+                        <div class="vm-form-group">
+                            <label class="vm-label">Mã đơn hàng liên quan</label>
+                            <input class="vm-input" type="text" th:field="*{orderCode}"
+                                   placeholder="VM20261201A1B2">
+                            <div class="vm-form-hint">Điền mã đơn để CSKH đối chiếu nhanh hơn</div>
+                        </div>
+                        <div class="vm-form-group">
+                            <label class="vm-label">Email người bán / người mua liên quan</label>
+                            <input class="vm-input" type="email" th:field="*{accusedEmail}"
+                                   placeholder="seller@example.com">
+                        </div>
+                    </div>
+
+                    <div class="vm-alert vm-alert-info" style="margin:6px 0 18px">
+                        <i class="bi bi-shield-check"></i>
+                        Khiếu nại được <strong>chuyển ngay tới bộ phận CSKH</strong>. Bên bị khiếu nại sẽ
+                        nhận thông báo, và bạn theo dõi được tiến trình xử lý tại mục Khiếu nại của tôi.
+                    </div>
+
+                    <div style="display:flex;gap:10px">
+                        <button type="submit" class="vm-btn"><i class="bi bi-send"></i> Gửi khiếu nại</button>
+                        <a href="/support/complaints" class="vm-btn vm-btn-gray">Hủy</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
